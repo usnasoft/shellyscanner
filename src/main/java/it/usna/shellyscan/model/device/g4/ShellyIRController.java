@@ -2,24 +2,37 @@ package it.usna.shellyscan.model.device.g4;
 
 import java.io.IOException;
 import java.net.InetAddress;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import it.usna.shellyscan.model.Devices;
+import it.usna.shellyscan.model.device.ModulesHolder;
+import it.usna.shellyscan.model.device.modules.DeviceModule;
+import it.usna.util.AccumulatingMap;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Shelly 1 G4 model
+ * Shelly IR controller model
  * @author usna
  */
-public class ShellyIRController extends AbstractG4Device {
-//	private static final Logger LOG = LoggerFactory.getLogger(ShellyIRController.class);
+public class ShellyIRController extends AbstractG4Device implements ModulesHolder {
+	private static final Logger LOG = LoggerFactory.getLogger(ShellyIRController.class);
 	public static final String ID = "IRG4";
 	public static final String MODEL = "S4CC-0D1XX1WW1";
 	
+	private IRDevice[] irDevices;
+	
 	public ShellyIRController(InetAddress address, int port, String hostname) {
 		super(address, port, hostname);
+		try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
+		getIRDevices();
 	}
 	
 	@Override
@@ -33,14 +46,119 @@ public class ShellyIRController extends AbstractG4Device {
 	}
 
 	@Override
+	public IRDevice[] getModules() {
+		return irDevices;
+	};
+	
+	@Override
+	public int getModulesCount() {
+		return irDevices.length;
+	}
+	
+	private void getIRDevices() {
+		try {
+			ArrayList<IRDevice> devices = new ArrayList<>();
+			AccumulatingMap<Integer, IRCode> irCodes = new AccumulatingMap<>();
+			getJSONIterator("/rpc/Shelly.GetComponents?dynamic_only=true", "components").forEachRemaining(compInfo -> {
+				String key = compInfo.path("key").asString("");
+				if(key.startsWith("irdevice:")) {
+					JsonNode compConfig = compInfo.path("config");
+					devices.add(new IRDevice(compConfig.path("id").intValue(), compConfig.path("name").stringValue(null), compConfig.path("type").stringValue(null)));
+				} else if(key.startsWith("ircode:")) {
+					JsonNode codeConfig = compInfo.path("config");
+					irCodes.putVal(codeConfig.path("device_id").intValue(), new IRCode(codeConfig.path("id").intValue(), codeConfig.path("name").stringValue(null)));
+				}
+			});
+			for(IRDevice dev: devices) {
+				dev.setCodes(irCodes.get(dev.id));
+			}
+			irDevices = devices.toArray(IRDevice[]::new);
+		} catch (IOException e) {
+			LOG.error("getIRDevices", e);
+		}
+	}
+
+	@Override
 	protected void restore(Map<String, JsonNode> backupJsons, List<String> errors) throws IOException, InterruptedException {
 		JsonNode configuration = backupJsons.get("Shelly.GetConfig.json");
 		ObjectNode outConfig = JsonNodeFactory.instance.objectNode();
 		outConfig.set("config", configuration.get("ir")/*.deepCopy()*/);
 		errors.add(postCommand("IR.SetConfig", outConfig));
 //		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
-		//next
+		
+//		JsonNode components = backupJsons.get("Shelly.GetComponents.json").path("components");
+//		IR.DeleteDevice
+		//IR.AddDevice
 	}
+	
+	/*
+	    "key" : "irdevice:200",
+	    "status" : {
+	      "id" : 200,
+	      "uid" : "afdb9194-f70a-41f6-9b74-5314546d4989",
+	      "last_emitted" : [ ]
+	    },
+	    "config" : {
+	      "id" : 200,
+	      "name" : "TV",
+	      "type" : "tv",
+	      "model" : null
+	    }
+	  */
+//	record IRDevice(int id, String name, String type) {};
+	class IRDevice implements DeviceModule {
+		private int id;
+		private String name;
+		private String type;
+		private List<IRCode> codes;
+		
+		private IRDevice(int id, String name, String type) {
+			this.id = id;
+			this.name = name;
+			this.type = type;
+		}
+		
+		public String getType() {
+			return type;
+		}
+
+		@Override
+		public String getLabel() {
+			return name;
+		}
+		
+		public void setCodes(List<IRCode> codes) {
+			this.codes = codes;
+		}
+		
+		public List<IRCode> getCodes() {
+			return codes;
+		}
+		
+		@Override
+		public String toString() {
+			return name;
+		}
+	}
+	
+	/*
+	 "key" : "ircode:201",
+    "status" : {
+      "id" : 201,
+      "uid" : "d1267693-7593-4e2c-a49f-39510d14ef20",
+      "symbols" : 36
+    },
+    "config" : {
+      "id" : 201,
+      "name" : "Source",
+      "function" : "input",
+      "device_id" : 200,
+      "freq" : 38000,
+      "timings" : [ 9130, ..., 640 ]
+    }
+	 */
+	record IRCode(int id, String name) {}
+
 }
 
 /*
