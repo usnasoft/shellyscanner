@@ -42,8 +42,8 @@ public class DialogDeviceSettingsMain extends JDialog implements UsnaEventListen
 	private AbstractSettingsPanel currentPanel = null;
 	
 	public static final int FW = 0;
-	public static final int WIFI1 = 1;
-	public static final int WIFI2 = 2;
+	public static final int WIFI1 = 2;
+	public static final int WIFI2 = 3;
 	
 	private Devices model;
 	private int[] devicesInd;

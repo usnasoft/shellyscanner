@@ -26,8 +26,6 @@ import tools.jackson.databind.JsonNode;
  * Covers are not managed (different in_mode semantics).
  * Channels in a device specific mode (e.g. "cycle", "activate") are never changed.
  */
-
-// todo unificare "switches" (Map<Integer, String>) e "lights" (ArrayList<Dimmer>)
 public class InputManagerG2 implements InputManager {
 	private final AbstractG2Device parent;
 	private ResetMode resetMode = ResetMode.NOT_APPLICABLE;
@@ -42,7 +40,7 @@ public class InputManagerG2 implements InputManager {
 	private InputMode typeMode = InputMode.NOT_APPLICABLE;
 //	private final Map<Integer, String> switches = new HashMap<>(); // id -> current in_mode
 	private final ArrayList<Switch> switches = new ArrayList<>(); // id -> current in_mode
-	private final ArrayList<Output> lights = new ArrayList<>();
+	private final ArrayList<Light> lights = new ArrayList<>();
 	private final Map<Integer, String> inputTypes = new HashMap<>(); // id -> "button" | "switch"
 //	private final ArrayList<Integer> lightInputIds = new ArrayList<>();
 
@@ -55,7 +53,7 @@ public class InputManagerG2 implements InputManager {
 			/*{"rgbcct:", "RGBCCT.SetConfig"}*/};
 
 	private record Switch(int id, String inMode) {}
-	private record Output(String method, int id, String inMode) {}
+	private record Light(String method, int id, String inMode) {}
 
 	public InputManagerG2(AbstractG2Device d) throws IOException {
 		this(d, d.getJSON("/rpc/Shelly.GetConfig"));
@@ -112,7 +110,7 @@ public class InputManagerG2 implements InputManager {
 						if(name.startsWith(dim[0])) {
 							id = parseId(name, dim[0].length());
 							if(id >= 0) {
-								lights.add(new Output(dim[1], id, inMode.asString("")));
+								lights.add(new Light(dim[1], id, inMode.asString("")));
 								merge(toInModeMode(inMode.asString("")));
 							}
 							break;
@@ -226,6 +224,7 @@ public class InputManagerG2 implements InputManager {
 			final int id = sw.id;
 			String localMsg = setInputType(id, inputType);
 			if(localMsg == null) { // do not change in_mode if input type change failed
+				try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
 				localMsg = parent.postCommand("Switch.SetConfig", "{\"id\":" + id + ",\"config\":{\"in_mode\":\"" + switchInMode + "\"}}");
 			}
 			if(localMsg != null) {
@@ -246,7 +245,7 @@ public class InputManagerG2 implements InputManager {
 				}
 			}
 			if(inputsOk) { // do not change in_mode if an input type change failed
-				for(Output light: lights) {
+				for(Light light: lights) {
 					final String current = light.inMode();
 					final String lightInMode = switch(target) {
 					// keep one/two buttons mode if already a button mode, otherwise one button (rgb, rgbw: "dim" only)
@@ -259,6 +258,7 @@ public class InputManagerG2 implements InputManager {
 					if(localMsg != null) {
 						msg = localMsg;
 					}
+					try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
 				}
 			}
 		}

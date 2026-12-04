@@ -125,6 +125,12 @@ public class MethodHints {
 					methodsList.add(new Method(nameBase + "To RGB", "RGBCCT.Set", "\"id\":" + id + ",\"mode\":\"rgb\""));
 					methodsList.add(new Method(nameBase + "On, red", "RGBCCT.Set", "\"id\":" + id + ",\"mode\":\"rgb\",\"on\":true,\"rgb\":[255,0,0]"));
 					methodsList.add(new Method(nameBase + "On, 4000K", "RGBCCT.Set", "\"id\":" + id + ",\"mode\":\"cct\",\"on\":true,\"ct\":4000"));
+				} else if(key.startsWith("ledstrip:")) {
+					int id = comp.get("config").path("id").intValue(0);
+					String nameBase = actionBaseName(comp);
+					methodsList.add(new Method(nameBase + "On", "LedStrip.Set", "\"id\":" + id + ",\"on\":true"));
+					methodsList.add(new Method(nameBase + "Off", "LedStrip.Set", "\"id\":" + id + ",\"on\":false"));
+					methodsList.add(new Method(nameBase + "Toggle", "LedStrip.Toggle", "\"id\":" + id));
 				} else if(key.startsWith("camera:")) {
 					int id = comp.get("config").path("id").intValue(0);
 					String nameBase = actionBaseName(comp);

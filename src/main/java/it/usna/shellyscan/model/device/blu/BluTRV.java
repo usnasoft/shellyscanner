@@ -301,6 +301,11 @@ public class BluTRV extends AbstractBTHomeDevice implements ThermostatInterface,
 		return errors;
 	}
 	
+//	@Override
+//	public String toString() {
+//		return super.toString() + " T:" + targetTemp;
+//	}
+	
 	// --- ThermostatInterface implementation ---
 	
 	@Override

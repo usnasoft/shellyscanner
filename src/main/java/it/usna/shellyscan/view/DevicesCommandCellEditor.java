@@ -5,7 +5,6 @@ import static it.usna.shellyscan.Main.LABELS;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.KeyboardFocusManager;
 import java.awt.Window;
@@ -30,6 +29,7 @@ import org.slf4j.LoggerFactory;
 
 import it.usna.shellyscan.model.device.blu.AbstractBTHomeDevice;
 import it.usna.shellyscan.model.device.g1.modules.ThermostatG1;
+import it.usna.shellyscan.model.device.g4.modules.Ledstrip;
 import it.usna.shellyscan.model.device.modules.CBreakerInterface;
 import it.usna.shellyscan.model.device.modules.CCTInterface;
 import it.usna.shellyscan.model.device.modules.CameraInterface;
@@ -44,6 +44,7 @@ import it.usna.shellyscan.model.device.modules.ThermostatInterface;
 import it.usna.shellyscan.model.device.modules.WhiteInterface;
 import it.usna.shellyscan.view.lightsEditor.DialogEditLights;
 import it.usna.shellyscan.view.util.Msg;
+import it.usna.swing.BusyCursor;
 import it.usna.swing.VerticalFlowLayout;
 
 public class DevicesCommandCellEditor extends AbstractCellEditor implements TableCellEditor {
@@ -72,9 +73,9 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 		editDialogButton.addActionListener(e -> {
 			if(edited instanceof DeviceModule[] modules) {
 				final Window win = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
-				win.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-				new DialogEditLights(win, modules);
-				win.setCursor(Cursor.getDefaultCursor());
+				try (var res = new BusyCursor(win)) {
+					new DialogEditLights(win, modules);
+				}
 			}
 			cancelCellEditing();
 		});
@@ -127,7 +128,7 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 			
 			DeviceModule module;
 			int indEditButton = modArray.length - 1;
-			while(indEditButton >= 0 && ! ((module = modArray[indEditButton]) instanceof CCTInterface || module instanceof RGBInterface || (module instanceof WhiteInterface && modArray.length > 2))) {
+			while(indEditButton >= 0 && ! ((module = modArray[indEditButton]) instanceof CCTInterface || module instanceof RGBInterface || module instanceof Ledstrip || (module instanceof WhiteInterface && modArray.length > 2))) {
 				indEditButton--;
 			}
 			
@@ -210,8 +211,7 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 			JButton relayButton = new JButton();
 			relayButton.setBorder(DevicesCommandCellRenderer.BUTTON_BORDERS);
 			relayButton.addActionListener(e -> {
-				table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-				try {
+				try (var res = new BusyCursor(table)) {
 					final String cancel = UIManager.getString("OptionPane.cancelButtonText");
 					if(JOptionPane.showOptionDialog(
 							table, LABELS.getString("action_CBSwitch_confirm"), LABELS.getString("action_toggle"),
@@ -222,7 +222,6 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 				} catch (Exception ex) {
 					LOG.error("getCBSwitchPanel {}", sw, ex);
 				}
-				table.setCursor(Cursor.getDefaultCursor());
 				cancelCellEditing();
 			});
 
@@ -703,59 +702,45 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 					thermProfileLabel.setText(/*thermostat.getCurrentProfile() + " " +*/ (Math.round((((float)thermSlider.getValue()) / therm.getUnitDivision()) * 18f + 320f) / 10f) + "°F");
 				}
 			} else {
-				if(therm instanceof AbstractBTHomeDevice) {
-					table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-				}
-				try {
-					therm.setTargetTemp(((float)thermSlider.getValue()) / therm.getUnitDivision());
-				} catch (/*IO*/Exception ex) {
-					LOG.error("thermSlider", ex);
-				}
-				table.setCursor(Cursor.getDefaultCursor());
+				executeAsync(() -> {
+					try {
+						therm.setTargetTemp(((float)thermSlider.getValue()) / therm.getUnitDivision());
+					} catch (/*IO*/Exception ex) {
+						LOG.error("thermSlider", ex);
+					}
+				}, table, therm instanceof AbstractBTHomeDevice);
 				cancelCellEditing();
 			}
 		});
 		thermActiveButton.addActionListener(e -> {
-//			if(edited instanceof ThermostatInterface[] th) {
-				if(therm instanceof AbstractBTHomeDevice) {
-					table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-				}
+			executeAsync(() -> {
 				try {
 					therm.setEnabled(therm.isEnabled() == false); // toggle
 				} catch (/*IO*/Exception ex) {
-					LOG.error("thermActiveButton", ex);
+					LOG.error("thermSlider", ex);
 				}
-				table.setCursor(Cursor.getDefaultCursor());
-				cancelCellEditing();
-//			}
+			}, table, therm instanceof AbstractBTHomeDevice);
+			cancelCellEditing();
 		});
 		thermButtonUp.addActionListener(e -> {
-			if(/*edited instanceof ThermostatInterface[] th &&*/ therm.getTargetTemp() < therm.getMaxTargetTemp()) {
-				if(therm instanceof AbstractBTHomeDevice) {
-					table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-				}
+			executeAsync(() -> {
 				try {
 					therm.setTargetTemp(Math.round(10 * therm.getTargetTemp() + 10f / therm.getUnitDivision()) / 10f);
 				} catch (/*IO*/Exception ex) {
-					LOG.error("thermButtonUp", ex);
+					LOG.error("thermSlider", ex);
 				}
-				table.setCursor(Cursor.getDefaultCursor());
-				cancelCellEditing();
-			}
+			}, table, therm instanceof AbstractBTHomeDevice);
+			cancelCellEditing();
 		});
 		thermButtonDown.addActionListener(e -> {
-			if(/*edited instanceof ThermostatInterface[] th &&*/ therm.getTargetTemp() > therm.getMinTargetTemp()) {
-				if(therm instanceof AbstractBTHomeDevice) {
-					table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-				}
+			executeAsync(() -> {
 				try {
 					therm.setTargetTemp(Math.round(10 * therm.getTargetTemp() - 10f / therm.getUnitDivision()) / 10f);
 				} catch (/*IO*/Exception ex) {
-					LOG.error("thermButtonDown", ex);
+					LOG.error("thermSlider", ex);
 				}
-				table.setCursor(Cursor.getDefaultCursor());
-				cancelCellEditing();
-			}
+			}, table, therm instanceof AbstractBTHomeDevice);
+			cancelCellEditing();
 		});
 
 		if(tempUnitCelsius) {
@@ -852,8 +837,7 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 					if(enabled) {
 						final int index = i;
 						b.addActionListener(e -> {
-							table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-							try {
+							try (var res = new BusyCursor(table)) {
 								new Thread(() -> {
 									try {
 										inp.execute(index);
@@ -863,7 +847,6 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 								}).start();
 								Thread.sleep(200);
 							} catch (InterruptedException e1) {}
-							table.setCursor(Cursor.getDefaultCursor());
 							cancelCellEditing();
 						});
 					} else {
@@ -900,14 +883,24 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 		privButton.setContentAreaFilled(false);
 		p.add(privButton, BorderLayout.EAST);
 		privButton.addActionListener(e -> {
-			table.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-			try {
+			try (var res = new BusyCursor(table)) {
 				cam.setPrivacy(! cam.getPrivacy());
 			} catch (RuntimeException e1) {}
-			table.setCursor(Cursor.getDefaultCursor());
 			cancelCellEditing();
 		});
 		return p;
+	}
+	
+	private static void executeAsync(Runnable action, JTable table, boolean async) {
+		if(async) {
+			new Thread(() -> {
+				try (var cur = new BusyCursor(table)) {
+					action.run();
+				}
+			}).start();
+		} else {
+			action.run();
+		}
 	}
 
 	@Override

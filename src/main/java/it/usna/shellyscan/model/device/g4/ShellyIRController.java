@@ -31,6 +31,12 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 	
 	public ShellyIRController(InetAddress address, int port, String hostname) {
 		super(address, port, hostname);
+		
+	}
+	
+	@Override
+	protected void init(JsonNode devInfo) throws IOException {
+		super.init(devInfo);
 		try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
 		getIRDevices();
 	}
@@ -59,7 +65,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		try {
 			ArrayList<IRDevice> devices = new ArrayList<>();
 			AccumulatingMap<Integer, IRCode> irCodes = new AccumulatingMap<>();
-			getJSONIterator("/rpc/Shelly.GetComponents?dynamic_only=true", "components").forEachRemaining(compInfo -> {
+			getJSONIterator("/rpc/Shelly.GetComponents?dynamic_only=true&include=[%22config%22]", "components").forEachRemaining(compInfo -> {
 				String key = compInfo.path("key").asString("");
 				if(key.startsWith("irdevice:")) {
 					JsonNode compConfig = compInfo.path("config");
@@ -106,7 +112,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 	    }
 	  */
 //	record IRDevice(int id, String name, String type) {};
-	class IRDevice implements DeviceModule {
+	public class IRDevice implements DeviceModule {
 		private int id;
 		private String name;
 		private String type;
@@ -158,7 +164,6 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
     }
 	 */
 	record IRCode(int id, String name) {}
-
 }
 
 /*
@@ -1208,8 +1213,6 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
  "IR.SetConfig",
  "IR.GetConfig",
  "IR.GetStatus",
-...
- "Schedule.Eval",
 ...
  "Shelly.Identify",
  ...

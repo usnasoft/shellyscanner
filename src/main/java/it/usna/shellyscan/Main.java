@@ -31,12 +31,12 @@ import it.usna.swing.UsnaSwingUtils;
 import it.usna.util.CLI;
 
 public class Main {
-	static {
-		System.setProperty("apple.eawt.quitStrategy", "CLOSE_ALL_WINDOWS"); // macOS specific - cmd-Q / -Dapple.eawt.quitStrategy=CLOSE_ALL_WINDOWS
-	}
+//	static {
+//		System.setProperty("apple.eawt.quitStrategy", "CLOSE_ALL_WINDOWS"); // macOS specific - cmd-Q / -Dapple.eawt.quitStrategy=CLOSE_ALL_WINDOWS
+//	}
 	public static final String APP_NAME = "Shelly Scanner";
-	public static final String VERSION = "1.3.5 alpha";
-	public static final String VERSION_CODE = "001.003.005r002"; // r0xx alpha; r1xx beta; r2xx stable
+	public static final String VERSION = "1.3.5 beta";
+	public static final String VERSION_CODE = "001.003.005r100"; // r0xx alpha; r1xx beta; r2xx stable
 	public static final Image ICON = Toolkit.getDefaultToolkit().createImage(Main.class.getResource("/images/ShSc24.png"));
 	public static final String BACKUP_FILE_EXT = "sbk";
 	public static final String ARCHIVE_FILE_EXT = "arc";
@@ -203,14 +203,14 @@ public class Main {
 					boolean useArchive = appProp.getBoolProperty(ScannerProperties.PROP_USE_ARCHIVE);
 					if(useArchive) {
 						try {
-							model.loadFromStore(Path.of(appProp.getProperty(ScannerProperties.PROP_ARCHIVE_FILE/*, ScannerProperties.PROP_ARCHIVE_FILE_DEFAULT*/)));
+							model.loadFromStore(Path.of(appProp.getProperty(ScannerProperties.PROP_ARCHIVE_FILE)));
 						} catch (/*IO*/Exception e) {
 							appProp.setBoolProperty(ScannerProperties.PROP_USE_ARCHIVE, false);
 							Msg.errorMsg(view, e);
 						}
 					}
-					final int refreshStatusInterval = appProp.getIntProperty(ScannerProperties.PROP_REFRESH_ITERVAL/*, ScannerProperties.PROP_REFRESH_ITERVAL_DEFAULT*/) * 1000;
-					final int refreshConfigTics = appProp.getIntProperty(ScannerProperties.PROP_REFRESH_CONF/*, ScannerProperties.PROP_REFRESH_CONF_DEFAULT*/);
+					final int refreshStatusInterval = appProp.getIntProperty(ScannerProperties.PROP_REFRESH_ITERVAL) * 1000;
+					final int refreshConfigTics = appProp.getIntProperty(ScannerProperties.PROP_REFRESH_CONF);
 					if(ipCollectionFinal != null) {
 						model.scannerInit(ipCollectionFinal, refreshStatusInterval, refreshConfigTics);
 					} else {

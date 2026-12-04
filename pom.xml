@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>it.usna</groupId>
 	<artifactId>shellyscan</artifactId>
-	<version>1.3.5alpha</version>
+	<version>1.3.5beta</version>
 	<name>Shelly Scanner</name>
 	<packaging>jar</packaging>
 
@@ -17,7 +17,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.source>17</maven.compiler.source>
 		<maven.compiler.target>17</maven.compiler.target>
-		<eclipseJettyVersion>12.1.14</eclipseJettyVersion>
+		<eclipseJettyVersion>12.1.15</eclipseJettyVersion>
 	</properties>
 
 	<build>

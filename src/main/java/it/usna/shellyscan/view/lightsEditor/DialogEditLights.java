@@ -4,7 +4,6 @@ import static it.usna.shellyscan.Main.LABELS;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.LayoutManager;
@@ -31,11 +30,13 @@ import org.slf4j.LoggerFactory;
 
 import it.usna.shellyscan.Main;
 import it.usna.shellyscan.model.Devices;
+import it.usna.shellyscan.model.device.g4.modules.Ledstrip;
 import it.usna.shellyscan.model.device.modules.CCTInterface;
 import it.usna.shellyscan.model.device.modules.DeviceModule;
 import it.usna.shellyscan.model.device.modules.RGBCCTInterface;
 import it.usna.shellyscan.model.device.modules.RGBInterface;
 import it.usna.shellyscan.model.device.modules.WhiteInterface;
+import it.usna.swing.BusyCursor;
 import it.usna.swing.VerticalFlowLayout;
 
 public class DialogEditLights extends JDialog {
@@ -50,7 +51,7 @@ public class DialogEditLights extends JDialog {
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		getContentPane().setLayout(new BorderLayout(0, 0));
 
-		JScrollPane scrollPane = new JScrollPane(/*JScrollPane.VERTICAL_SCROLLBAR_ALWAYS, JScrollPane.HORIZONTAL_SCROLLBAR_ALWAYS*/);
+		JScrollPane scrollPane = new JScrollPane();
 		scrollPane.setBorder(BorderFactory.createEmptyBorder(2, 0, 1, 0));
 		JPanel commandStackedPanel = commandPanel(lights, scrollPane);
 		scrollPane.setViewportView(commandStackedPanel);
@@ -94,16 +95,13 @@ public class DialogEditLights extends JDialog {
 	}
 	
 	private void switchAll(DeviceModule[] lights, boolean on) {
-		try {
-			setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+		try (var res = new BusyCursor(this)) {
 			for(LightPanel panel: commandPanels) {
 				panel.change(on);
 				TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
 			}
 		} catch (IOException | InterruptedException e1) {
 			LOG.error("switchAll", e1);
-		} finally {
-			setCursor(Cursor.getDefaultCursor());
 		}
 	}
 	
@@ -116,7 +114,8 @@ public class DialogEditLights extends JDialog {
 				commandPanels.add(new RGBPanel(rgb));
 			} else if(lights[i] instanceof CCTInterface cct) {
 				commandPanels.add(new CCTPanel(cct));
-
+			} else if(lights[i] instanceof Ledstrip ledStrip) {
+				commandPanels.add(new LedstripPanel(ledStrip));
 			} else if(lights[i] instanceof WhiteInterface w) {
 				commandPanels.add(new WhitePanel(w));
 			}
@@ -130,6 +129,8 @@ public class DialogEditLights extends JDialog {
 }
 
 abstract class LightPanel extends JPanel {
+	private static final long serialVersionUID = 1L;
+	
 	public LightPanel() {
 	}
 	
@@ -137,6 +138,5 @@ abstract class LightPanel extends JPanel {
 		super(l);
 	}
 	
-	private static final long serialVersionUID = 1L;
 	public abstract void change(boolean on) throws IOException;
 }

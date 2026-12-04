@@ -25,6 +25,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import it.usna.shellyscan.model.device.g1.modules.ThermostatG1;
+import it.usna.shellyscan.model.device.g4.ShellyIRController;
+import it.usna.shellyscan.model.device.g4.modules.Ledstrip;
 import it.usna.shellyscan.model.device.modules.CBreakerInterface;
 import it.usna.shellyscan.model.device.modules.CCTInterface;
 import it.usna.shellyscan.model.device.modules.CameraInterface;
@@ -129,7 +131,7 @@ public class DevicesCommandCellRenderer implements TableCellRenderer {
 				
 				DeviceModule module;
 				int indEditButton = modArray.length - 1;
-				while(indEditButton >= 0 && ! ((module = modArray[indEditButton]) instanceof CCTInterface || module instanceof RGBInterface || (module instanceof WhiteInterface && modArray.length > 2))) {
+				while(indEditButton >= 0 && ! ((module = modArray[indEditButton]) instanceof CCTInterface || module instanceof RGBInterface || module instanceof Ledstrip || (module instanceof WhiteInterface && modArray.length > 2))) {
 					indEditButton--;
 				}
 				
@@ -186,10 +188,15 @@ public class DevicesCommandCellRenderer implements TableCellRenderer {
 						p.add(presenceLabel, BorderLayout.WEST);
 						p.add(numLabel, BorderLayout.CENTER);
 						stackedPanel.add(p);
-					}  else if(module instanceof FloodInterface sensor) {
+					} else if(module instanceof FloodInterface sensor) {
 						JLabel floodLabel = getSelectionLabel((i == 0), LABELS.getString(sensor.flood() ? "labelStatusFlood_true" : "labelStatusFlood_false"));
 						floodLabel.setForeground(foregroundColor);
 						stackedPanel.add(floodLabel);
+					} else if(module instanceof ShellyIRController.IRDevice dev) {
+						//todo
+						JLabel label = new JLabel(dev.getLabel());
+						label.setForeground(foregroundColor);
+						stackedPanel.add(label);
 					}
 				}
 				return stackedPanelContainer;
