@@ -4,28 +4,36 @@ import static it.usna.shellyscan.Main.LABELS;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.ListCellRenderer;
 import javax.swing.SwingConstants;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import it.usna.shellyscan.Main;
 import it.usna.shellyscan.controller.UsnaToggleAction;
+import it.usna.shellyscan.model.Devices;
 import it.usna.shellyscan.model.device.g4.modules.Ledstrip;
 import it.usna.shellyscan.view.util.Msg;
 import it.usna.swing.BusyCursor;
@@ -38,7 +46,7 @@ public class LedstripPanel extends LightPanel {
 	private static final long serialVersionUID = 1L;
 	private final Ledstrip light;
 	private final UsnaToggleAction switchAction;
-	private final JComboBox<KeyDescription> effectsCombo;
+	private final JComboBox<EffectDescription> effectsCombo;
 	private ArrayList<AdjustableControl> panels = new ArrayList<>();
 	
 	public LedstripPanel(final Ledstrip ledStrip) {
@@ -46,26 +54,29 @@ public class LedstripPanel extends LightPanel {
 		this.light = ledStrip;
 		setBorder(BorderFactory.createEmptyBorder(6, 8, 12, 8));
 
-//		KeyDescription[] installedEffects = ledStrip.listActiveEffects().stream().map(ef -> {new KeyDescription(ef, getEffectDefinition(ef).path("name").stringValue(ef))).toArray(KeyDescription[]::new);
-		KeyDescription[] installedEffects = ledStrip.listEAllffectsDef().valueStream().map(effect -> {
+		final List<String> activeEffects = ledStrip.listActiveEffects();
+		try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
+		EffectDescription[] installedEffects = ledStrip.listEAllffectsDef().valueStream().map(effect -> {
 			JsonNode ctrls = effect.path("controls");
+			boolean sound = false;
 			for(JsonNode ctrl: ctrls) {
 				if("audio".equals(ctrl.stringValue(null))) {
-					return new KeyDescription(effect.get("key").asString(), effect.get("name").asString() + " (sound)");
+					sound = true;
 				}
 			}
-			return new KeyDescription(effect.get("key").asString(), effect.get("name").asString());
-		}).sorted().toArray(KeyDescription[]::new);
+			String key = effect.get("key").asString();
+			return new EffectDescription(key, effect.get("name").asString(), sound, activeEffects.contains(key));
+		}).sorted().toArray(EffectDescription[]::new);
 		
 		JPanel controlPanel = new JPanel(new VerticalFlowLayout(VerticalFlowLayout.VAlign.TOP, VerticalFlowLayout.HAlign.CENTER, 0, 0));
 		controlPanel.setOpaque(false);
 		add(controlPanel, BorderLayout.CENTER);
 		
-		effectsCombo = new JComboBox<KeyDescription>(installedEffects);
-		effectsCombo.setSelectedItem(new KeyDescription(light.getEffect(), null));
+		effectsCombo = new JComboBox<EffectDescription>(installedEffects);
+		effectsCombo.setSelectedItem(new EffectDescription(light.getEffect()));
 		effectsCombo.addActionListener(e -> {
 			try (var res = new BusyCursor(LedstripPanel.this)) {
-				String key = ((KeyDescription)effectsCombo.getSelectedItem()).key;
+				String key = ((EffectDescription)effectsCombo.getSelectedItem()).key;
 				light.setEffect(key);
 				controlPanel.removeAll();
 				setEffect(key, controlPanel);
@@ -73,6 +84,23 @@ public class LedstripPanel extends LightPanel {
 				LOG.error("effect", e1);
 				Msg.errorMsg(this, e1);
 			}
+		});
+		effectsCombo.setRenderer(new ListCellRenderer<EffectDescription>() {
+		    private final ListCellRenderer<? super EffectDescription> defaultRenderer = effectsCombo.getRenderer();
+		    private final ImageIcon musicIcon = new ImageIcon(LedstripPanel.class.getResource("/images/music_grey.png"));
+		    private final ImageIcon noMusicIcon = new ImageIcon(LedstripPanel.class.getResource("/images/invisible16x1.png"));
+
+		    @Override
+		    public Component getListCellRendererComponent(JList<? extends EffectDescription> list, EffectDescription value, int index, boolean isSelected, boolean cellHasFocus) {
+		    	Component c = defaultRenderer.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+		    	if(c instanceof JLabel label) {
+		    		label.setIcon(value.sound ? musicIcon : noMusicIcon);
+		    		if(value.active && isSelected == false) {
+		    			label.setBackground(Main.TAB_LINE2_COLOR);
+		    		}
+		    	}
+		    	return c;
+		    }
 		});
 		add(effectsCombo, BorderLayout.NORTH);
 
@@ -157,7 +185,6 @@ public class LedstripPanel extends LightPanel {
 				panels.add(sliderBlu);
 				controlPanel.add(sliderBlu);
 				
-
 				panels.add(colorButtonsAndpreviw);
 				controlPanel.add(colorButtonsAndpreviw);
 			} else if("bg_rgb".equals(thisControl)) {
@@ -219,22 +246,18 @@ public class LedstripPanel extends LightPanel {
 				panels.add(revPanel);
 				controlPanel.add(revPanel, VerticalFlowLayout.HAlign.LEFT);
 			}  else if("palette".equals(thisControl)) {
-				ArrayList<KeyDescription> palettes = new ArrayList<>();
-				light.listAllPalettes().forEach(node -> palettes.add(new KeyDescription(node.get("key").stringValue(), node.get("name").stringValue())) );
+				ArrayList<PaletteDescription> palettes = new ArrayList<>();
+				light.listAllPalettes().forEach(node -> palettes.add(new PaletteDescription(node.get("key").stringValue(), node.get("name").stringValue())) );
 				PalettePanel pp = new PalettePanel(() -> light.getPalette(), val -> {
 					try {
 						light.setPalette(val);
 					} catch(Exception e) {}
 					adjust();
-				}, palettes.toArray(KeyDescription[]::new));
+				}, palettes.toArray(PaletteDescription[]::new));
 				panels.add(pp);
 				controlPanel.add(pp, VerticalFlowLayout.HAlign.LEFT);
 			}
 		});
-		
-//		var pref = controlPanel.getPreferredSize();
-//		int preferredH = Math.max(effectsCombo.getPreferredSize().height * 8, pref.height);
-//		controlPanel.setPreferredSize(pref.height < preferredH ? new Dimension(pref.width, preferredH) : null);
 
 		invalidate();
 		repaint();
@@ -260,14 +283,20 @@ public class LedstripPanel extends LightPanel {
 
 	private void adjust() {
 		switchAction.setSelected(light.isOn());
-		if(((KeyDescription)effectsCombo.getSelectedItem()).key.equals(light.getEffect()) == false) {
-			effectsCombo.setSelectedItem(new KeyDescription(light.getEffect(), null));
+		if(((EffectDescription)effectsCombo.getSelectedItem()).key.equals(light.getEffect()) == false) {
+			effectsCombo.setSelectedItem(new EffectDescription(light.getEffect()));
 		}
 		panels.forEach(AdjustableControl::adjust);
 	}
 	
 	// user for Effects and Palettes
-	record KeyDescription(String key, String description) implements Comparable<KeyDescription> {
+	record EffectDescription(String key, String description, boolean sound, boolean active) implements Comparable<EffectDescription> {
+		public EffectDescription {}
+		
+		public EffectDescription(String key) {
+			this(key, null, false, false);
+		}
+		
 		@Override
 		public String toString() {
 			return description;
@@ -275,12 +304,20 @@ public class LedstripPanel extends LightPanel {
 		
 		@Override
 		public boolean equals(Object o) {
-			return ((KeyDescription)o).key.equals(key);
+			return ((EffectDescription)o).key.equals(key);
 		}
 
 		@Override
-		public int compareTo(KeyDescription kd) {
+		public int compareTo(EffectDescription kd) {
+			if(kd.active != active) return active ? -1 : 1;
 			return description.compareTo(kd.description);
+		}
+	}
+	
+	record PaletteDescription(String key, String description) {
+		@Override
+		public String toString() {
+			return description;
 		}
 	}
 	
@@ -356,19 +393,19 @@ public class LedstripPanel extends LightPanel {
 	
 	private static class PalettePanel extends JPanel implements AdjustableControl {
 		private static final long serialVersionUID = 1L;
-		private final JComboBox<KeyDescription> palettesCombo;
+		private final JComboBox<PaletteDescription> palettesCombo;
 		private final Supplier<String> valSupplier;
 		
-		public PalettePanel(Supplier<String> valSupplier, Consumer<String> setter, KeyDescription[] palettes) {
+		public PalettePanel(Supplier<String> valSupplier, Consumer<String> setter, PaletteDescription[] palettes) {
 			super(new FlowLayout(FlowLayout.LEFT, 0, 5));
 			setOpaque(false);
 			this.valSupplier = valSupplier;
-			palettesCombo = new JComboBox<KeyDescription>(palettes);
-			palettesCombo.setSelectedItem(new KeyDescription(valSupplier.get(), null));
+			palettesCombo = new JComboBox<PaletteDescription>(palettes);
+			palettesCombo.setSelectedItem(new PaletteDescription(valSupplier.get(), null));
 			var preferred = palettesCombo.getPreferredSize();
 			palettesCombo.setPreferredSize(new Dimension(preferred.width, preferred.height - 2));
 			palettesCombo.addActionListener(e -> {
-				setter.accept(((KeyDescription)palettesCombo.getSelectedItem()).key);
+				setter.accept(((PaletteDescription)palettesCombo.getSelectedItem()).key);
 			});
 			add(new JLabel(LABELS.getString("labelPalette") + "  "));
 			add(palettesCombo);
@@ -376,8 +413,8 @@ public class LedstripPanel extends LightPanel {
 
 		@Override
 		public void adjust() {
-			if(((KeyDescription)palettesCombo.getSelectedItem()).key.equals(valSupplier.get()) == false) {
-				palettesCombo.setSelectedItem(new KeyDescription(valSupplier.get(), null));
+			if(((PaletteDescription)palettesCombo.getSelectedItem()).key.equals(valSupplier.get()) == false) {
+				palettesCombo.setSelectedItem(new PaletteDescription(valSupplier.get(), null));
 			}
 		}
 	}
