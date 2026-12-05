@@ -127,9 +127,15 @@ import it.usna.shellyscan.model.device.g4.ShellyFloodG4;
 import it.usna.shellyscan.model.device.g4.ShellyFloodSG4;
 import it.usna.shellyscan.model.device.g4.ShellyG4Unmanaged;
 import it.usna.shellyscan.model.device.g4.ShellyI4G4;
+import it.usna.shellyscan.model.device.g4.ShellyIRController;
 import it.usna.shellyscan.model.device.g4.ShellyMini1G4;
 import it.usna.shellyscan.model.device.g4.ShellyMini1PMG4;
 import it.usna.shellyscan.model.device.g4.ShellyMiniEMG4;
+import it.usna.shellyscan.model.device.g4.ShellyNoluBars;
+import it.usna.shellyscan.model.device.g4.ShellyNoluFloor;
+import it.usna.shellyscan.model.device.g4.ShellyNoluHexo;
+import it.usna.shellyscan.model.device.g4.ShellyNoluMosaic;
+import it.usna.shellyscan.model.device.g4.ShellyNoluTrigon;
 import it.usna.shellyscan.model.device.g4.ShellyPowerStrip4G;
 import it.usna.shellyscan.model.device.g4.ShellyPresenceG4;
 import it.usna.shellyscan.view.DialogAuthentication;
@@ -386,7 +392,14 @@ public class DevicesFactory {
 			case ShellyPresenceG4.MODEL -> new ShellyPresenceG4(address, port, name);
 			case ShellyI4G4.MODEL -> new ShellyI4G4(address, port, name);
 			case LoquedGateway.MODEL -> new LoquedGateway(address, port, name);
-			
+
+			case ShellyIRController.MODEL -> new ShellyIRController(address, port, name);
+			// Nolu
+			case ShellyNoluFloor.MODEL -> new ShellyNoluFloor(address, port, name);
+			case ShellyNoluMosaic.MODEL -> new ShellyNoluMosaic(address, port, name);
+			case ShellyNoluHexo.MODEL -> new ShellyNoluHexo(address, port, name);
+			case ShellyNoluTrigon.MODEL -> new ShellyNoluTrigon(address, port, name);
+			case ShellyNoluBars.MODEL -> new ShellyNoluBars(address, port, name);
 			// Battery operated
 			case ShellyFloodSG4.MODEL -> new ShellyFloodSG4(address, port, name);
 			case ShellyFloodG4.MODEL -> new ShellyFloodG4(address, port, name);
