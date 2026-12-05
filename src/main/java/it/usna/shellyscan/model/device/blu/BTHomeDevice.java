@@ -146,7 +146,9 @@ public class BTHomeDevice extends AbstractBTHomeDevice implements ModulesHolder 
 			this.inputs = tmpInputs.toArray(InputActionInterface[]::new);
 			this.modules = tmpModules.toArray(DeviceModule[]::new);
 		} catch(IOException | RuntimeException e) {
+			componentsKeys = "[%22none%22]";
 			this.modules = new DeviceModule[0];
+			status = Status.ERROR;
 			throw e;
 		}
 	}
@@ -191,6 +193,9 @@ public class BTHomeDevice extends AbstractBTHomeDevice implements ModulesHolder 
 	
 	@Override
 	public void refreshStatus() throws IOException {
+		if(componentsKeys == null) {
+			System.out.println(this);
+		}
 		Iterator<JsonNode> componentsIt = getJSONIterator("/rpc/Shelly.GetComponents?keys=" + componentsKeys, "components");
 		
 		String compKey;
