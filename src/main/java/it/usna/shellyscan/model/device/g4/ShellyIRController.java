@@ -69,10 +69,10 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 				String key = compInfo.path("key").asString("");
 				if(key.startsWith("irdevice:")) {
 					JsonNode compConfig = compInfo.path("config");
-					devices.add(new IRDevice(compConfig.path("id").intValue(), compConfig.path("name").stringValue(null), compConfig.path("type").stringValue(null)));
+					devices.add(new IRDevice(compConfig.path("id").intValue(), compConfig.path("name").stringValue("IR"), compConfig.path("type").stringValue(null)));
 				} else if(key.startsWith("ircode:")) {
 					JsonNode codeConfig = compInfo.path("config");
-					irCodes.putVal(codeConfig.path("device_id").intValue(), new IRCode(codeConfig.path("id").intValue(), codeConfig.path("name").stringValue(null)));
+					irCodes.putVal(codeConfig.path("device_id").intValue(), new IRCode(codeConfig.path("id").intValue(), codeConfig.path("name").stringValue("Code")));
 				}
 			});
 			for(IRDevice dev: devices) {
@@ -111,11 +111,10 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 	      "model" : null
 	    }
 	  */
-//	record IRDevice(int id, String name, String type) {};
 	public class IRDevice implements DeviceModule {
 		private int id;
 		private String name;
-		private String type;
+		private String type; // Recommended values (not enforced): tv, ac, fan, light, audio, projector, media_player, heater
 		private List<IRCode> codes;
 		
 		private IRDevice(int id, String name, String type) {
@@ -142,6 +141,11 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		}
 		
 		@Override
+		public boolean equals(Object d) {
+			return d instanceof IRDevice ir && ir.id == id;
+		}
+		
+		@Override
 		public String toString() {
 			return name;
 		}
@@ -163,7 +167,29 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
       "timings" : [ 9130, ..., 640 ]
     }
 	 */
-	record IRCode(int id, String name) {}
+//	public record IRCode(int id, String name) {
+//		public void push() {
+//			ShellyIRController.this.getCloudConnected();
+//		}
+//	}
+	
+	public class IRCode {
+		private final int id;
+		private final String name;
+		
+		private IRCode(int id, String name) {
+			this.id = id;
+			this.name = name;
+		}
+		
+		public String push() {
+			return ShellyIRController.this.postCommand("IRCode.Emit", "\"id\":" + id);
+		}
+		
+		public String getName() {
+			return name;
+		}
+	}
 }
 
 /*
