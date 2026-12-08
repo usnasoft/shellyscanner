@@ -477,7 +477,12 @@ device settings: devices selection (selected devices - on the main table - are b
 device settings: new tab: alternative FW
 restore: added ui_data, rpc_udp
 ide: word selection (double click)
+nolu
+IR
 
+todo: ir restore
+
+sistemare sky (eventi)
 
 Plug C G4 ha BLU Motion ZB come BTHome ma non gateway -> doppio tab anche qui?
 

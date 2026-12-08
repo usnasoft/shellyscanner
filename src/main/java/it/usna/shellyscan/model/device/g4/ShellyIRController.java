@@ -183,7 +183,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		}
 		
 		public String push() {
-			return ShellyIRController.this.postCommand("IRCode.Emit", "\"id\":" + id);
+			return ShellyIRController.this.postCommand("IRCode.Emit", "{\"id\":" + id + "}");
 		}
 		
 		public String getName() {

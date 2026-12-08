@@ -29,6 +29,7 @@ import org.slf4j.LoggerFactory;
 
 import it.usna.shellyscan.model.device.blu.AbstractBTHomeDevice;
 import it.usna.shellyscan.model.device.g1.modules.ThermostatG1;
+import it.usna.shellyscan.model.device.g4.ShellyIRController;
 import it.usna.shellyscan.model.device.g4.modules.Ledstrip;
 import it.usna.shellyscan.model.device.modules.CBreakerInterface;
 import it.usna.shellyscan.model.device.modules.CCTInterface;
@@ -156,6 +157,15 @@ public class DevicesCommandCellEditor extends AbstractCellEditor implements Tabl
 					}
 				} else if (module instanceof CameraInterface cam) {
 					stackedPanel.add(getCameraPanel(cam, table));
+				} else if(module instanceof ShellyIRController.IRDevice dev) {
+					ShellyIRController.IRDevice irDev = (ShellyIRController.IRDevice)module;
+					JButton button = new JButton(dev.getLabel());
+					button.setBorder(DevicesCommandCellRenderer.BUTTON_BORDERS);
+					button.addActionListener(e -> {
+						final Window win = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusedWindow();
+						new DialogIRCommands(win, (ShellyIRController.IRDevice[])modArray, irDev);
+					});
+					stackedPanel.add(button);
 				}
 			}
 			edited = modArray;

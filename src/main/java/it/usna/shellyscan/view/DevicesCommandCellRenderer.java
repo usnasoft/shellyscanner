@@ -193,10 +193,9 @@ public class DevicesCommandCellRenderer implements TableCellRenderer {
 						floodLabel.setForeground(foregroundColor);
 						stackedPanel.add(floodLabel);
 					} else if(module instanceof ShellyIRController.IRDevice dev) {
-						//todo
-						JLabel label = new JLabel(dev.getLabel());
-						label.setForeground(foregroundColor);
-						stackedPanel.add(label);
+						JButton button = new JButton(dev.getLabel());
+						button.setBorder(BUTTON_BORDERS);
+						stackedPanel.add(button);
 					}
 				}
 				return stackedPanelContainer;

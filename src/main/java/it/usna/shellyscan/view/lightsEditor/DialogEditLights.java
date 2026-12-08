@@ -38,6 +38,7 @@ import it.usna.shellyscan.model.device.modules.RGBInterface;
 import it.usna.shellyscan.model.device.modules.WhiteInterface;
 import it.usna.swing.BusyCursor;
 import it.usna.swing.VerticalFlowLayout;
+import it.usna.swing.VerticalWrapLayout;
 
 public class DialogEditLights extends JDialog {
 	private static final long serialVersionUID = 1L;
@@ -54,6 +55,7 @@ public class DialogEditLights extends JDialog {
 		JScrollPane scrollPane = new JScrollPane();
 		scrollPane.setBorder(BorderFactory.createEmptyBorder(2, 0, 1, 0));
 		JPanel commandStackedPanel = commandPanel(lights, scrollPane);
+		commandStackedPanel.setBackground((lights.length % 2 == 1) ? Main.TAB_LINE1_COLOR : Main.TAB_LINE2_COLOR);
 		scrollPane.setViewportView(commandStackedPanel);
 
 		getContentPane().add(scrollPane, BorderLayout.CENTER);
@@ -107,22 +109,26 @@ public class DialogEditLights extends JDialog {
 	
 	private JPanel commandPanel(DeviceModule[] lights, JScrollPane scrollPane) {
 		JPanel stackedPanel = new JPanel(new VerticalFlowLayout(VerticalFlowLayout.VAlign.TOP, VerticalFlowLayout.HAlign.CENTER, 0, 0));
+		VerticalWrapLayout vwl = new VerticalWrapLayout(stackedPanel, VerticalFlowLayout.VAlign.TOP, VerticalFlowLayout.HAlign.CENTER, 0, 0);
+		stackedPanel.setLayout(vwl);
 		for(int i = 0; i < lights.length; i++) {
+			LightPanel panel = null;
 			if(lights[i] instanceof RGBCCTInterface rgbcct) { // rgbcct extends rgb & cct
-				commandPanels.add(new RGBCCTPanel(rgbcct));
+				panel = new RGBCCTPanel(rgbcct);
 			} else if(lights[i] instanceof RGBInterface rgb) { // rgbw extends rgb
-				commandPanels.add(new RGBPanel(rgb));
+				panel = new RGBPanel(rgb);
 			} else if(lights[i] instanceof CCTInterface cct) {
-				commandPanels.add(new CCTPanel(cct));
+				panel = new CCTPanel(cct);
 			} else if(lights[i] instanceof Ledstrip ledStrip) {
-				commandPanels.add(new LedstripPanel(ledStrip));
+				panel = new LedstripPanel(ledStrip);
 			} else if(lights[i] instanceof WhiteInterface w) {
-				commandPanels.add(new WhitePanel(w));
+				panel = new WhitePanel(w);
 			}
-		}
-		for(int i = 0; i < commandPanels.size(); i++) {
-			stackedPanel.add(commandPanels.get(i));
-			commandPanels.get(i).setBackground(i % 2 == 0 ? Main.TAB_LINE1_COLOR : Main.TAB_LINE2_COLOR);
+			if(panel != null) {
+				commandPanels.add(panel);
+				stackedPanel.add(panel);
+				panel.setBackground((i % 2 == 0) ? Main.TAB_LINE1_COLOR : Main.TAB_LINE2_COLOR);
+			}
 		}
 		return stackedPanel;
 	}
