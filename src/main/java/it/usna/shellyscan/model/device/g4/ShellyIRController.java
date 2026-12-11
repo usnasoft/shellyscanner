@@ -5,6 +5,7 @@ import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ import it.usna.shellyscan.model.device.ModulesHolder;
 import it.usna.shellyscan.model.device.modules.DeviceModule;
 import it.usna.util.AccumulatingMap;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -90,20 +92,38 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		ObjectNode outConfig = JsonNodeFactory.instance.objectNode();
 		outConfig.set("config", configuration.get("ir")/*.deepCopy()*/);
 		errors.add(postCommand("IR.SetConfig", outConfig));
-//		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
-		
-//		JsonNode components = backupJsons.get("Shelly.GetComponents.json").path("components");
-//		IR.DeleteDevice
-		//IR.AddDevice
+		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
+		outConfig.set("config", configuration.get("ir_ui")/*.deepCopy()*/);
+		errors.add(postCommand("IR_UI.SetConfig", outConfig));
+
+		// remove al current devices
+		for(IRDevice dev: irDevices) {
+			errors.add(dev.delete());
+		}
+		// add stored devices
+		ArrayNode components = backupJsons.get("Shelly.GetComponents.json").path("components").asArray();
+		components.forEach(compInfo -> {
+			String key = compInfo.path("key").asString("");
+			if(key.startsWith("irdevice:")) {
+				errors.add(IRDevice.add(this, compInfo));
+			}
+		});
+		// add stored codes
+		ArrayList<String> irCodeError = new ArrayList<>();
+		components.forEach(compInfo -> {
+			String key = compInfo.path("key").asString("");
+			if(key.startsWith("ircode:")) {
+				irCodeError.add(IRCode.store(this, compInfo));
+			}
+		});
+		irCodeError.removeIf(Objects::isNull);
+		if(irCodeError.size() > 0) {
+			errors.add(irCodeError.size() + " codes not restored");
+		}
 	}
 	
 	/*
 	    "key" : "irdevice:200",
-	    "status" : {
-	      "id" : 200,
-	      "uid" : "afdb9194-f70a-41f6-9b74-5314546d4989",
-	      "last_emitted" : [ ]
-	    },
 	    "config" : {
 	      "id" : 200,
 	      "name" : "TV",
@@ -153,11 +173,6 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 	
 	/*
 	 "key" : "ircode:201",
-    "status" : {
-      "id" : 201,
-      "uid" : "d1267693-7593-4e2c-a49f-39510d14ef20",
-      "symbols" : 36
-    },
     "config" : {
       "id" : 201,
       "name" : "Source",
@@ -167,12 +182,6 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
       "timings" : [ 9130, ..., 640 ]
     }
 	 */
-//	public record IRCode(int id, String name) {
-//		public void push() {
-//			ShellyIRController.this.getCloudConnected();
-//		}
-//	}
-	
 	public class IRCode {
 		private final int id;
 		private final String name;
@@ -184,6 +193,17 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		
 		public String push() {
 			return ShellyIRController.this.postCommand("IRCode.Emit", "{\"id\":" + id + "}");
+		}
+		
+		public static String store(ShellyIRController dev, /*int irDeviceId,*/ JsonNode compNode) {
+			ObjectNode out = JsonNodeFactory.instance.objectNode();
+			ObjectNode cfg = (ObjectNode)compNode.get("config").deepCopy();
+			JsonNode revId = cfg.remove("device_id");
+			int irDeviceId = revId.intValue();
+//			cfg.without("id").without("device_id");
+			cfg.put("id", irDeviceId); // "device_id" in compNode -> id in "IRDevice.StoreCode"; "id" in compNode is IRCode id
+			out.set("config", cfg);
+			return null; //dev.postCommand("IRDevice.StoreCode", out);
 		}
 		
 		public String getName() {
@@ -231,7 +251,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
       "temp_sensors" : [ ],
       "dw_sensors" : [ ],
       "override_delay" : 30,
-      "meta" : null
+)      "meta" : null
     },
     "attrs" : {
       "model_id" : 8,
