@@ -68,11 +68,10 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 			getJSONIterator("/rpc/Shelly.GetComponents?dynamic_only=true&include=[%22config%22]", "components").forEachRemaining(compInfo -> {
 				String key = compInfo.path("key").asString("");
 				if(key.startsWith("irdevice:")) {
-					JsonNode compConfig = compInfo.path("config");
-					devices.add(new IRDevice(compConfig.path("id").intValue(), compConfig.path("name").stringValue("IR"), compConfig.path("type").stringValue(null)));
+					devices.add(/*new IRDevice(compConfig.path("id").intValue(), compConfig.path("name").stringValue("IR"), compConfig.path("type").stringValue(null))*/new IRDevice(compInfo.path("config")));
 				} else if(key.startsWith("ircode:")) {
 					JsonNode codeConfig = compInfo.path("config");
-					irCodes.putVal(codeConfig.path("device_id").intValue(), new IRCode(codeConfig.path("id").intValue(), codeConfig.path("name").stringValue("Code")));
+					irCodes.putVal(codeConfig.path("device_id").intValue(), /*new IRCode(codeConfig.path("id").intValue(), codeConfig.path("name").stringValue("Code"))*/new IRCode(codeConfig));
 				}
 			});
 			for(IRDevice dev: devices) {
@@ -112,10 +111,16 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 	    }
 	  */
 	public class IRDevice implements DeviceModule {
-		private int id;
-		private String name;
-		private String type; // Recommended values (not enforced): tv, ac, fan, light, audio, projector, media_player, heater
+		private final int id;
+		private final String name;
+		private final String type; // Recommended values (not enforced): tv, ac, fan, light, audio, projector, media_player, heater
 		private List<IRCode> codes;
+		
+		private IRDevice(JsonNode config) {
+			this.id = config.path("id").intValue();
+			this.name = config.path("name").stringValue("IR");
+			this.type = config.path("type").stringValue(null);
+		}
 		
 		private IRDevice(int id, String name, String type) {
 			this.id = id;
@@ -174,20 +179,39 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 //	}
 	
 	public class IRCode {
+		public static final String FUN_POWER = "power";
+		public static final String FUN_OFF = "off";
+		public static final String FUN_LEFT = "left";
+		public static final String FUN_RIGHT = "right";
+		public static final String FUN_UP = "up";
+		public static final String FUN_DOWN = "down";
+		public static final String FUN_OK = "ok";
 		private final int id;
 		private final String name;
+		private final String function;
 		
-		private IRCode(int id, String name) {
-			this.id = id;
-			this.name = name;
+		private IRCode(JsonNode codeConfig) {
+			this.id = codeConfig.path("device_id").intValue();
+			this.name = codeConfig.path("name").stringValue("Code");
+			this.function = codeConfig.path("function").stringValue(null);
 		}
 		
-		public String push() {
-			return ShellyIRController.this.postCommand("IRCode.Emit", "{\"id\":" + id + "}");
+		private IRCode(int id, String name, String function) {
+			this.id = id;
+			this.name = name;
+			this.function = function;
 		}
 		
 		public String getName() {
 			return name;
+		}
+		
+		public String getFunction() {
+			return function;
+		}
+		
+		public String push() {
+			return ShellyIRController.this.postCommand("IRCode.Emit", "{\"id\":" + id + "}");
 		}
 	}
 }
