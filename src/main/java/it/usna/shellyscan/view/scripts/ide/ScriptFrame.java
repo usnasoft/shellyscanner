@@ -48,7 +48,6 @@ import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultEditorKit;
 import javax.swing.text.DocumentFilter;
-import javax.swing.text.StyleConstants;
 
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
@@ -82,6 +81,7 @@ import tools.jackson.databind.JsonNode;
 public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropertyListener {
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(ScriptFrame.class);
+	private final ScannerProperties properties = ScannerProperties.instance();
 	public static final String RUN_EVENT = "scriptIsRunning";
 	public static final String CLOSE_EVENT = "scriptEditorColose";
 
@@ -138,10 +138,10 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		add(getToolBar(), BorderLayout.NORTH);
 		
 		// properties
-		setColorSchema(ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK));
-		editor.setTabSize(ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE));
-		StyleConstants.setFontSize(editor.getBaseStyle() , ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE));
-
+		setColorSchema(properties.getBoolProperty(ScannerProperties.PROP_IDE_DARK));
+		editor.setTabSize(properties.getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE));
+		editor.setSmartIndent(properties.getProperty(ScannerProperties.IDE_AUTOINDENT, "SMART").equals("SMART"));
+		
 		setSize(800, 600);
 		setVisible(true);
 		splitPane.setDividerLocation(0.75d);
@@ -150,6 +150,7 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		editor.requestFocus();
 		setLocationRelativeTo(originatingPanel);
 
+		properties.addListener(this);
 		runningStatus(script.isRunning());
 	}
 	
@@ -199,9 +200,10 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		JScrollPane scrollPane = new JScrollPane();
 		scrollPane.setBorder(BorderFactory.createEmptyBorder());
 
-		editor = new EditorPanel(script == null ? "" : script.getCode()); // script == null -> test
+		editor = new EditorPanel(script == null ? "" : script.getCode(), properties.getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE)); // script == null -> test
 		scrollPane.setViewportView(editor);
 		lineNum = new TextLineNumber(editor);
+		lineNum.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 2));
 		scrollPane.setRowHeaderView(lineNum);
 		
 		mainEditorPanel.add(scrollPane, BorderLayout.CENTER);
@@ -278,13 +280,6 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 			}
 		}, "autocomplete_usna");
 
-		final boolean closeCurly = ScannerProperties.instance().getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_CURLY, false);
-		final boolean closeBracket = ScannerProperties.instance().getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_BRACKET, false);
-		final boolean closeSquare = ScannerProperties.instance().getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_SQUARE, false);
-		final boolean closeString = ScannerProperties.instance().getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_STRING, false);
-		final String indentMode = ScannerProperties.instance().getProperty(ScannerProperties.IDE_AUTOINDENT, "SMART");
-		final boolean indent = "NO".equals(indentMode) == false;
-		final boolean smartAutoIndent = "SMART".equals(indentMode);
 		editor.addKeyListener(new KeyAdapter() {
 			@Override
 			public void keyPressed(KeyEvent e) {
@@ -293,11 +288,14 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 						e.consume();
 					}
 				} else if(e.getKeyCode() == KeyEvent.VK_ENTER) {
+					final String indentMode = properties.getProperty(ScannerProperties.IDE_AUTOINDENT, "SMART");
+					final boolean indent = "NO".equals(indentMode) == false;
 					if(indent) {
 						if(e.isShiftDown()) {
 							editor.replaceSelection("\n");
 						} else {
-							editor.newIndentedLine(smartAutoIndent, closeCurly);
+							final boolean smartAutoIndent = "SMART".equals(indentMode);
+							editor.newIndentedLine(smartAutoIndent, properties.getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_CURLY, false));
 						}
 						e.consume();
 					}
@@ -306,23 +304,21 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 
 			@Override
 			public void keyTyped(KeyEvent e) {
-				if(closeBracket && e.getKeyChar() == '(') {
+				if(e.getKeyChar() == '(' && properties.getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_BRACKET, false)) {
 					editor.blockLimitsInsert("(", ")");
 					e.consume();
-				} else if(closeSquare && e.getKeyChar() == '[') {
+				} else if(e.getKeyChar() == '[' && properties.getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_SQUARE, false)) {
 					editor.blockLimitsInsert("[", "]");
 					e.consume();
-				} else if(closeCurly && e.getKeyChar() == '{') {
+				} else if(e.getKeyChar() == '{' && properties.getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_CURLY, false)) {
 					editor.blockLimitsInsert("{", "}");
 					e.consume();
-				} else if(closeString && e.getKeyChar() == '"') {
+				} else if(e.getKeyChar() == '"' && properties.getBoolProperty(ScannerProperties.IDE_AUTOCLOSE_STRING, false)) {
 					editor.stringBlockLimitsInsert();
 					e.consume();
-				} else if(e.getKeyChar() == '}') {
-					if(smartAutoIndent) {
-						editor.removeIndentlevel();
-						e.consume();
-					}
+				} else if(e.getKeyChar() == '}' && properties.getProperty(ScannerProperties.IDE_AUTOINDENT, "SMART").equals("SMART")) {
+					editor.removeIndentlevel();
+					e.consume();
 				}
 			}
 		});
@@ -614,12 +610,12 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		if(dark) {
 			logsTextArea.setBackground(DARK_BACKGOUND_COLOR);
 			logsTextArea.setForeground(Color.WHITE);
-			lineNum.setBackground(Color.DARK_GRAY);
+			lineNum.setBackground(/*Color.DARK_GRAY*/new Color(80, 80, 80));
 			lineNum.setForeground(Color.WHITE);
 		} else {
 			logsTextArea.setBackground(Color.WHITE);
 			logsTextArea.setForeground(Color.BLACK);
-			lineNum.setBackground(Color.WHITE);
+			lineNum.setBackground(new Color(226, 226, 226));
 			lineNum.setForeground(Color.DARK_GRAY);
 		}
 	}
@@ -628,10 +624,13 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 	// ScannerProperties.AppPropertyListener
 	public void update(PropertyEvent e, String propKey) {
 		if(ScannerProperties.PROP_IDE_DARK.equals(propKey)) {
-			boolean darkMode = ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK);
-			setColorSchema(darkMode);
+			setColorSchema(properties.getBoolProperty(ScannerProperties.PROP_IDE_DARK));
 		} else if(ScannerProperties.PROP_IDE_TAB_SIZE.equals(propKey)) {
-			editor.setTabSize(ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE));
+			editor.setTabSize(properties.getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE));
+		} else if(ScannerProperties.PROP_IDE_FONT_SIZE.equals(propKey)) {
+			editor.setFontSize(properties.getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE));
+		} else if(ScannerProperties.IDE_AUTOINDENT.equals(propKey)) {
+			editor.setSmartIndent(properties.getProperty(ScannerProperties.IDE_AUTOINDENT, "SMART").equals("SMART"));
 		}
 	}
 	

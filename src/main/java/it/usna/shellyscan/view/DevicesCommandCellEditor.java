@@ -43,6 +43,7 @@ import it.usna.shellyscan.model.device.modules.RelayInterface;
 import it.usna.shellyscan.model.device.modules.RollerInterface;
 import it.usna.shellyscan.model.device.modules.ThermostatInterface;
 import it.usna.shellyscan.model.device.modules.WhiteInterface;
+import it.usna.shellyscan.view.ircontroller.DialogIRCommands;
 import it.usna.shellyscan.view.lightsEditor.DialogEditLights;
 import it.usna.shellyscan.view.util.Msg;
 import it.usna.swing.BusyCursor;

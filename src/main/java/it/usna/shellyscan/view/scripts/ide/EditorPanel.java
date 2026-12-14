@@ -42,6 +42,7 @@ public class EditorPanel extends SyntaxEditor {
 	private static final Pattern FUNCTION = Pattern.compile("function\\s+(\\S*\\s*\\()");
 	private static final Pattern FUNCTION_ARGS = Pattern.compile("\\s*[\\S&&[^\\(]]+\\((.*)\\)");
 	private boolean darkMode;
+	private boolean smartIndent;
 	private static final int MIN_AUTOCOMPLETE = 2;
 	private static final Font AUTOCOMPLETE_FONT = new Font(Font.MONOSPACED, Font.PLAIN, 12);
 	private static final Logger LOG = LoggerFactory.getLogger(EditorPanel.class);
@@ -61,15 +62,15 @@ public class EditorPanel extends SyntaxEditor {
 	
 	private final String[] implementedWords = new String[] {"String", "Number", "Function", "Array", "Math", "Date", "Object", "Exceptions", "ArrayBuffer"};
 	
-	private final String[] shellyWords = new String[] {"Shelly", "JSON", "Timer", "MQTT", "BLE", "HTTPServer", "Virtual", "AES"};
+	private final String[] shellyWords = new String[] {"Shelly", "JSON", "Timer", "MQTT", "BLE", "HTTPServer", "Virtual", "AES", "LedStrip"};
 	
 	private final String[] othersForAutocomplete = new String[] {"print(", "console.log("};
 	
 	private DefaultHighlighter.DefaultHighlightPainter highlighterPainter;
 	private HighlightCouple highlightCouple;
 	
-	EditorPanel(String initText) {
-		super(baseStyle());
+	EditorPanel(String initText, int fontSize) {
+		super(baseStyle(fontSize));
 		activateUndo();
 		setText(initText);
 		setCaretPosition(0);
@@ -80,7 +81,6 @@ public class EditorPanel extends SyntaxEditor {
 		Style styleReserved = addStyle("usna_reserved", null);
 		Style styleImplemented = addStyle("usna_implemented", null);
 		Style styleShelly = addStyle("usna_shellyReserved", null);
-		setColorSchema(darkMode);
 
 		Style styleComment = addStyle("usna_comment", null);
 		StyleConstants.setForeground(styleComment, /*Color.RED*/new Color(255, 100, 36));
@@ -154,9 +154,10 @@ public class EditorPanel extends SyntaxEditor {
 		getActionMap().put("select-word", new SelectWordAction(SelectWordAction.SEPARATORS));
 	}
 
-	private static SimpleAttributeSet baseStyle() {
+	private static SimpleAttributeSet baseStyle(int fontSize) {
 		SimpleAttributeSet style = new SimpleAttributeSet();
 		StyleConstants.setFontFamily(style, Font.MONOSPACED);
+		StyleConstants.setFontSize(style, fontSize);
 		return style;
 	}
 	
@@ -262,11 +263,12 @@ public class EditorPanel extends SyntaxEditor {
 	}
 	
 	public void autoIndentSelected() { // ctrl-I
-		final Element root = doc.getDefaultRootElement();
-		autoIndent(root, root.getElementIndex(getSelectionStart()), root.getElementIndex(getSelectionEnd()));
+		autoIndent( doc.getDefaultRootElement(), getSelectionStart(), getSelectionEnd());
 	}
 	
-	private void autoIndent(final Element root, final int startElIndex, final int endElIndex) {
+	private void autoIndent(final Element root, final int startInd, final int endInd) {
+		final int startElIndex = root.getElementIndex(startInd);
+		final int endElIndex = root.getElementIndex(endInd);
 		try {
 			final StringBuilder txt = new StringBuilder();
 			String thisIndent = null;
@@ -281,6 +283,7 @@ public class EditorPanel extends SyntaxEditor {
 						int refLineStart;
 						do { // if previous line is empty look back
 							refEl = root.getElement(--refIndex);
+
 							refLineStart = refEl.getStartOffset();
 							refLine = doc.getText(refLineStart, refEl.getEndOffset() - refLineStart);
 						} while(refLine.trim().isEmpty() && refIndex > 0);
@@ -615,16 +618,18 @@ public class EditorPanel extends SyntaxEditor {
 	}
 	
 	public void setColorSchema(boolean dark) {
+		darkMode = dark;
 		if(darkMode) {
 			setBackground(new Color(ScriptFrame.DARK_BACKGOUND_COLOR.getRed(), ScriptFrame.DARK_BACKGOUND_COLOR.getGreen(), ScriptFrame.DARK_BACKGOUND_COLOR.getBlue(), 0));
 			setCaretColor(Color.WHITE);
 			
 			StyleConstants.setForeground(getBaseStyle(), Color.WHITE);
-			StyleConstants.setForeground(getStyle("usna_operator"), new Color(255, 153, 51));
+			StyleConstants.setForeground(getStyle("usna_operator"), new Color(255, 113, 51));
 			StyleConstants.setForeground(getStyle("usna_string"), new Color(128, 255, 0));
 			StyleConstants.setForeground(getStyle("usna_reserved"), new Color(77, 166, 255));
 			StyleConstants.setForeground(getStyle("usna_implemented"), new Color(255, 153, 255));
 			StyleConstants.setForeground(getStyle("usna_shellyReserved"), new Color(190, 65, 201));
+			StyleConstants.setForeground(getStyle("usna_brachets"), new Color(225, 100, 150));
 			
 			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.GRAY);
 		} else {
@@ -637,21 +642,34 @@ public class EditorPanel extends SyntaxEditor {
 			StyleConstants.setForeground(getStyle("usna_reserved"), Color.BLUE);
 			StyleConstants.setForeground(getStyle("usna_implemented"), new Color(153, 0, 153));
 			StyleConstants.setForeground(getStyle("usna_shellyReserved"), new Color(102, 0, 204));
+			StyleConstants.setForeground(getStyle("usna_brachets"), new Color(255, 0, 0));
 			
 			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
 		}
+		analizeDocument(0, doc.getLength());
+	}
+	
+	public void setFontSize(int size) {
+		StyleConstants.setFontSize(getBaseStyle(), size);
+		analizeDocument(0, doc.getLength());
+	}
+	
+	public void setSmartIndent(boolean autoIndent) {
+		this.smartIndent = autoIndent;
 	}
 	
 	@Override
 	public void paste() {
-		// todo: if smart indent
-		undoManager.startCompound();
-		int posInit = getCaretPosition();
-		super.paste();
-		int posEnd = getCaretPosition();
-		autoIndent(doc.getDefaultRootElement(), posInit, posEnd);
-		undoManager.endCompound();
-		// else super.paste();
+		if(smartIndent) {
+			undoManager.startCompound();
+			int posInit = getCaretPosition();
+			super.paste();
+			int posEnd = getCaretPosition();
+			autoIndent(doc.getDefaultRootElement(), posInit, posEnd);
+			undoManager.endCompound();
+		} else {
+			super.paste();
+		}
 	}
 	
 	//// scopes: global, function, block (let)

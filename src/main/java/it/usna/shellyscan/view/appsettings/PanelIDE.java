@@ -219,6 +219,7 @@ public class PanelIDE extends JPanel {
 		lblNewLabel_6.setFont(lblNewLabel_6.getFont().deriveFont(Font.BOLD));
 		GridBagConstraints gbc_lblNewLabel_6 = new GridBagConstraints();
 		gbc_lblNewLabel_6.anchor = GridBagConstraints.NORTHWEST;
+		gbc_lblNewLabel_6.weighty = 1.0;
 		gbc_lblNewLabel_6.insets = new Insets(4, 0, 9, 15);
 		gbc_lblNewLabel_6.gridx = 0;
 		gbc_lblNewLabel_6.gridy = 6;
@@ -226,6 +227,7 @@ public class PanelIDE extends JPanel {
 		
 		defPathTextField = new JTextField(appProp.getProperty(ScannerProperties.PROP_SCRIPT_PATH));
 		GridBagConstraints gbc_defPathTextField = new GridBagConstraints();
+		gbc_defPathTextField.anchor = GridBagConstraints.NORTHWEST;
 		gbc_defPathTextField.fill = GridBagConstraints.HORIZONTAL;
 		gbc_defPathTextField.gridwidth = 4;
 		gbc_defPathTextField.insets = new Insets(0, 0, 5, 5);
@@ -235,6 +237,7 @@ public class PanelIDE extends JPanel {
 		
 		JButton pathButton = new JButton(LABELS.getString("dlgAppStoreFileButtonLabel"));
 		GridBagConstraints gbc_pathButton = new GridBagConstraints();
+		gbc_pathButton.anchor = GridBagConstraints.NORTHWEST;
 		gbc_pathButton.insets = new Insets(0, 0, 5, 0);
 		gbc_pathButton.gridx = 5;
 		gbc_pathButton.gridy = 6;
@@ -246,17 +249,6 @@ public class PanelIDE extends JPanel {
 				defPathTextField.setText(fc.getSelectedFile().getPath());
 			}
 		});
-		
-		JLabel lblNewLabelMsg = new JLabel(LABELS.getString("dlgAppSetIDEMsg"));
-		lblNewLabelMsg.setFont(lblNewLabelMsg.getFont().deriveFont(Font.BOLD));
-		GridBagConstraints gbc_lblNewLabelMsg = new GridBagConstraints();
-		gbc_lblNewLabelMsg.gridwidth = 6;
-		gbc_lblNewLabelMsg.anchor = GridBagConstraints.NORTHWEST;
-		gbc_lblNewLabelMsg.weighty = 1.0;
-		gbc_lblNewLabelMsg.insets = new Insets(20, 0, 0, 15);
-		gbc_lblNewLabelMsg.gridx = 0;
-		gbc_lblNewLabelMsg.gridy = 7;
-		add(lblNewLabelMsg, gbc_lblNewLabelMsg);
 	}
 	
 	public void store(AppProperties appProp) {

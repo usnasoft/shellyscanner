@@ -70,10 +70,10 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 			getJSONIterator("/rpc/Shelly.GetComponents?dynamic_only=true&include=[%22config%22]", "components").forEachRemaining(compInfo -> {
 				String key = compInfo.path("key").asString("");
 				if(key.startsWith("irdevice:")) {
-					devices.add(/*new IRDevice(compConfig.path("id").intValue(), compConfig.path("name").stringValue("IR"), compConfig.path("type").stringValue(null))*/new IRDevice(compInfo.path("config")));
+					devices.add(new IRDevice(compInfo.path("config")));
 				} else if(key.startsWith("ircode:")) {
 					JsonNode codeConfig = compInfo.path("config");
-					irCodes.putVal(codeConfig.path("device_id").intValue(), /*new IRCode(codeConfig.path("id").intValue(), codeConfig.path("name").stringValue("Code"))*/new IRCode(codeConfig));
+					irCodes.putVal(codeConfig.path("device_id").intValue(), new IRCode(codeConfig));
 				}
 			});
 			for(IRDevice dev: devices) {
@@ -165,6 +165,18 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 			return codes;
 		}
 		
+		public String delete() {
+			return ShellyIRController.this.postCommand("IR.DeleteDevice", "{\"id\":" + id + "}");
+		}
+		
+		public static String add(ShellyIRController dev, JsonNode compNode) {
+			ObjectNode out = JsonNodeFactory.instance.objectNode();
+			ObjectNode cfg = (ObjectNode)compNode.get("config").deepCopy();
+			JsonNode id = cfg.remove("id");
+			out.set("config", cfg).set("id", id);
+			return null; //dev.postCommand("IR.AddDevice", out);
+		}
+		
 		@Override
 		public boolean equals(Object d) {
 			return d instanceof IRDevice ir && ir.id == id;
@@ -195,6 +207,11 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		public static final String FUN_UP = "up";
 		public static final String FUN_DOWN = "down";
 		public static final String FUN_OK = "ok";
+		public static final String FUN_VOLUP = "vol_up";
+		public static final String FUN_VOLDOWN = "vol_down";
+		public static final String FUN_VOLMUTE = "mute";
+		public static final String FUN_CHANNELUP = "ch_up";
+		public static final String FUN_CHANNELDOWN = "ch_down";
 		private final int id;
 		private final String name;
 		private final String function;
@@ -230,7 +247,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 			return function;
 		}
 		
-		public String push() {
+		public String emit() {
 			return ShellyIRController.this.postCommand("IRCode.Emit", "{\"id\":" + id + "}");
 		}
 	}

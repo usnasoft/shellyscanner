@@ -476,9 +476,10 @@ device settings: others: power on, switch mode - info
 device settings: devices selection (selected devices - on the main table - are bold)
 device settings: new tab: alternative FW
 restore: added ui_data, rpc_udp
-ide: word selection (double click)
+ide: word selection (double click), smart paste, reactive to configuration, improved colors
 nolu
 IR
+
 
 todo: ir restore
 
@@ -491,6 +492,7 @@ todo: Firmware 2.0.0
   
 todo Unificazione AP-extender X - V - num
 
+todo IDE - incolla - indent
 todo backup notes
 todo location
 

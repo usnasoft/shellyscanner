@@ -1,5 +1,6 @@
-package it.usna.shellyscan.view;
+package it.usna.shellyscan.view.ircontroller;
 
+import java.awt.BorderLayout;
 import java.awt.Dialog;
 import java.awt.GridLayout;
 import java.awt.Window;
@@ -17,6 +18,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 
+import it.usna.shellyscan.Main;
 import it.usna.shellyscan.model.device.g4.ShellyIRController;
 import it.usna.shellyscan.view.util.Msg;
 import it.usna.swing.BusyCursor;
@@ -28,8 +30,9 @@ public class DialogIRCommands extends JDialog {
 	private static final long serialVersionUID = 1L;
 
 	public DialogIRCommands(final Window owner, ShellyIRController.IRDevice[] irDevices, ShellyIRController.IRDevice defIRDev) {
-		super(owner, irDevices.length == 1 ? irDevices[0].getLabel() : /*LABELS.getString("dlg...Title")*/ "title", Dialog.ModalityType.MODELESS);
+		super(owner, irDevices.length == 1 ? irDevices[0].getLabel() : Main.LABELS.getString("dlgIRControllerTitle"), Dialog.ModalityType.MODELESS);
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+		
 		JTabbedPane tabbedPane = new JTabbedPane(JTabbedPane.TOP);
 		for(int i = 0; i < irDevices.length; i++) {
 			ShellyIRController.IRDevice irDev = irDevices[i]; 
@@ -37,14 +40,17 @@ public class DialogIRCommands extends JDialog {
 
 			String iconName = switch(irDev.getType()) { // tv, ac, fan, light, audio, projector, media_player, heater
 			case "tv" -> "Tv16.png";
-			case "ac" -> "Ac16.png";
+			case "ac" -> "Cdz16.png";
 			case "fan" -> "Nuke16.png";
+			case "light" -> "Light16.png";
 			case "audio" -> "Sound16.png";
+			// projector
+			// media_player
 			case "heater" -> "Sun16.png";
 			default -> null;
 			};
 			tabbedPane.add("", dPanel);
-			ImageIcon icon = iconName != null ? new ImageIcon(DevicesTable.class.getResource("/images/" + iconName)) : null;
+			ImageIcon icon = iconName != null ? new ImageIcon(DialogIRCommands.class.getResource("/images/" + iconName)) : null;
 			JLabel tabLabel = new JLabel(irDev.getLabel(), icon, SwingConstants.RIGHT);
 			tabbedPane.setTabComponentAt(i, tabLabel);
 			if(irDev.equals(defIRDev)) {
@@ -68,15 +74,23 @@ public class DialogIRCommands extends JDialog {
 	}
 	
 	private JPanel createPanel(ShellyIRController.IRDevice irDev) {
-		JPanel p = new JPanel(new GridLayout(0, 3));
+		JPanel devPanel = new JPanel(new BorderLayout());
+		IRRemoteStructuredPanel structuredPanel = new IRRemoteStructuredPanel();
+		JPanel buttonsPanel = new JPanel(new GridLayout(0, 3));
 		for(ShellyIRController.IRCode code: irDev.getCodes()) {
-			JButton button = new JButton(code.getName());
+			JButton specialButton = structuredPanel.activateFunction(code.getFunction());
+			JButton button;
+			if(specialButton != null) {
+				button = specialButton;
+			} else {
+				button = new JButton(code.getName());
+				buttonsPanel.add(button);
+			}
 			button.addActionListener(e -> {
-//				code.push();
 				new Thread(() -> {
 					try (var cur = new BusyCursor(this)) {
 						button.setEnabled(false);
-						String error = code.push();
+						String error = code.emit();
 						if(error != null) {
 							Msg.errorMsg(this, error);
 						}
@@ -85,14 +99,9 @@ public class DialogIRCommands extends JDialog {
 					}
 				}).start();
 			});
-			p.add(button);
 		}
-		return p;
+		devPanel.add(structuredPanel, BorderLayout.NORTH);
+		devPanel.add(buttonsPanel, BorderLayout.CENTER);
+		return devPanel;
 	}
 }
-
-// https://www.softicons.com/web-icons/web-grey-buttons-by-axialis-team/tv-icon
-// https://www.softicons.com/web-icons/web-grey-buttons-by-axialis-team/light-icon
-// https://www.softicons.com/web-icons/web-grey-buttons-by-axialis-team/sound-on-icon
-// https://www.softicons.com/web-icons/web-grey-buttons-by-axialis-team/weather-sun-icon
-// https://www.softicons.com/web-icons/web-grey-buttons-by-axialis-team/nuke-icon (fan)
