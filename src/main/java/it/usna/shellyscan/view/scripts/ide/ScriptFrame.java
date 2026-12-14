@@ -48,6 +48,7 @@ import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultEditorKit;
 import javax.swing.text.DocumentFilter;
+import javax.swing.text.StyleConstants;
 
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
@@ -69,6 +70,7 @@ import it.usna.shellyscan.view.scripts.DialogDeviceScripts;
 import it.usna.shellyscan.view.scripts.ScriptsPanel;
 import it.usna.shellyscan.view.util.Msg;
 import it.usna.shellyscan.view.util.ScannerProperties;
+import it.usna.shellyscan.view.util.ScannerProperties.PropertyEvent;
 import it.usna.swing.dialog.FindReplaceDialog;
 import it.usna.swing.texteditor.TextLineNumber;
 import tools.jackson.databind.JsonNode;
@@ -77,7 +79,7 @@ import tools.jackson.databind.JsonNode;
  * A small text editor for scripts
  * @author usna
  */
-public class ScriptFrame extends JFrame {
+public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropertyListener {
 	private static final long serialVersionUID = 1L;
 	private static final Logger LOG = LoggerFactory.getLogger(ScriptFrame.class);
 	public static final String RUN_EVENT = "scriptIsRunning";
@@ -103,11 +105,11 @@ public class ScriptFrame extends JFrame {
 	private boolean savedFile = false;
 	
 	private EditorPanel editor;
+	private TextLineNumber lineNum;
 	private JLabel caretLabel;
 
 	private JTextArea logsTextArea = new JTextArea();
-	
-	private boolean darkMode = ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK);
+
 	private final AbstractG2Device device;
 	private boolean logWasActive;
 	private Future<Session> wsSession;
@@ -134,11 +136,17 @@ public class ScriptFrame extends JFrame {
 		splitPane.setBottomComponent(logPanel());
 		
 		add(getToolBar(), BorderLayout.NORTH);
+		
+		// properties
+		setColorSchema(ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK));
+		editor.setTabSize(ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE));
+		StyleConstants.setFontSize(editor.getBaseStyle() , ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE));
 
 		setSize(800, 600);
 		setVisible(true);
 		splitPane.setDividerLocation(0.75d);
 		splitPane.setResizeWeight(0.6d);
+
 		editor.requestFocus();
 		setLocationRelativeTo(originatingPanel);
 
@@ -193,11 +201,7 @@ public class ScriptFrame extends JFrame {
 
 		editor = new EditorPanel(script == null ? "" : script.getCode()); // script == null -> test
 		scrollPane.setViewportView(editor);
-		TextLineNumber lineNum = new TextLineNumber(editor);
-		if(darkMode) {
-			lineNum.setBackground(Color.DARK_GRAY);
-			lineNum.setForeground(Color.WHITE);
-		}
+		lineNum = new TextLineNumber(editor);
 		scrollPane.setRowHeaderView(lineNum);
 		
 		mainEditorPanel.add(scrollPane, BorderLayout.CENTER);
@@ -491,11 +495,6 @@ public class ScriptFrame extends JFrame {
 	private JPanel logPanel() throws IOException {
 		logsTextArea.setEditable(false);
 		JPanel mainLogPanel = new JPanel(new BorderLayout());
-		
-		if(darkMode) {
-			logsTextArea.setBackground(DARK_BACKGOUND_COLOR);
-			logsTextArea.setForeground(Color.WHITE);
-		}
 
 		JScrollPane scrollPane = new JScrollPane();
 		scrollPane.setBorder(BorderFactory.createEmptyBorder(0, 2, 4, 2));
@@ -608,6 +607,32 @@ public class ScriptFrame extends JFrame {
 			setCursor(Cursor.getDefaultCursor());
 		}
 		return null;
+	}
+	
+	public void setColorSchema(boolean dark) {
+		editor.setColorSchema(dark);
+		if(dark) {
+			logsTextArea.setBackground(DARK_BACKGOUND_COLOR);
+			logsTextArea.setForeground(Color.WHITE);
+			lineNum.setBackground(Color.DARK_GRAY);
+			lineNum.setForeground(Color.WHITE);
+		} else {
+			logsTextArea.setBackground(Color.WHITE);
+			logsTextArea.setForeground(Color.BLACK);
+			lineNum.setBackground(Color.WHITE);
+			lineNum.setForeground(Color.DARK_GRAY);
+		}
+	}
+
+	@Override
+	// ScannerProperties.AppPropertyListener
+	public void update(PropertyEvent e, String propKey) {
+		if(ScannerProperties.PROP_IDE_DARK.equals(propKey)) {
+			boolean darkMode = ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK);
+			setColorSchema(darkMode);
+		} else if(ScannerProperties.PROP_IDE_TAB_SIZE.equals(propKey)) {
+			editor.setTabSize(ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE));
+		}
 	}
 	
 //	public static void main(String ...strings) throws IOException {

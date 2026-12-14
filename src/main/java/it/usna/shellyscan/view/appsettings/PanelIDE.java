@@ -60,7 +60,7 @@ public class PanelIDE extends JPanel {
 		gbc_lblNewLabel.gridy = 1;
 		add(lblNewLabel, gbc_lblNewLabel);
 		
-		tabSize = new IntegerTextFieldPanel(appProp.getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE, ScannerProperties.IDE_TAB_SIZE_DEFAULT), 1, 32, false);
+		tabSize = new IntegerTextFieldPanel(appProp.getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE), 1, 32, false);
 		GridBagConstraints gbc_textField = new GridBagConstraints();
 		gbc_textField.gridwidth = 2;
 		gbc_textField.anchor = GridBagConstraints.NORTHWEST;
@@ -80,7 +80,7 @@ public class PanelIDE extends JPanel {
 		gbc_lblNewLabel_4.gridy = 2;
 		add(lblNewLabel_4, gbc_lblNewLabel_4);
 		
-		fontSize = new IntegerTextFieldPanel(appProp.getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE, ScannerProperties.IDE_FONT_SIZE_DEFAULT), 8, 24, false);
+		fontSize = new IntegerTextFieldPanel(appProp.getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE), 8, 24, false);
 		GridBagConstraints gbc_textFontField = new GridBagConstraints();
 		gbc_textFontField.gridwidth = 2;
 		gbc_textFontField.fill = GridBagConstraints.BOTH;

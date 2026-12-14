@@ -30,7 +30,6 @@ import javax.swing.text.StyleConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import it.usna.shellyscan.view.util.ScannerProperties;
 import it.usna.swing.texteditor.SelectWordAction;
 import it.usna.swing.texteditor.SyntaxEditor;
 
@@ -42,7 +41,7 @@ public class EditorPanel extends SyntaxEditor {
 	private static final Pattern SPACES = Pattern.compile("[ \t]*");
 	private static final Pattern FUNCTION = Pattern.compile("function\\s+(\\S*\\s*\\()");
 	private static final Pattern FUNCTION_ARGS = Pattern.compile("\\s*[\\S&&[^\\(]]+\\((.*)\\)");
-	private final boolean darkMode = ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK);
+	private boolean darkMode;
 	private static final int MIN_AUTOCOMPLETE = 2;
 	private static final Font AUTOCOMPLETE_FONT = new Font(Font.MONOSPACED, Font.PLAIN, 12);
 	private static final Logger LOG = LoggerFactory.getLogger(EditorPanel.class);
@@ -71,7 +70,6 @@ public class EditorPanel extends SyntaxEditor {
 	
 	EditorPanel(String initText) {
 		super(baseStyle());
-		setTabSize(ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_TAB_SIZE, ScannerProperties.IDE_TAB_SIZE_DEFAULT));
 		activateUndo();
 		setText(initText);
 		setCaretPosition(0);
@@ -82,26 +80,7 @@ public class EditorPanel extends SyntaxEditor {
 		Style styleReserved = addStyle("usna_reserved", null);
 		Style styleImplemented = addStyle("usna_implemented", null);
 		Style styleShelly = addStyle("usna_shellyReserved", null);
-		if(darkMode) {
-			setBackground(new Color(ScriptFrame.DARK_BACKGOUND_COLOR.getRed(), ScriptFrame.DARK_BACKGOUND_COLOR.getGreen(), ScriptFrame.DARK_BACKGOUND_COLOR.getBlue(), 0));
-			setCaretColor(Color.WHITE);
-			
-			StyleConstants.setForeground(styleOperators, new Color(255, 153, 51));
-			StyleConstants.setForeground(styleStr, new Color(128, 255, 0));
-			StyleConstants.setForeground(styleReserved, new Color(77, 166, 255));
-			StyleConstants.setForeground(styleImplemented, new Color(255, 153, 255));
-			StyleConstants.setForeground(styleShelly, new Color(190, 65, 201));
-			
-			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.GRAY);
-		} else {
-			StyleConstants.setForeground(styleOperators, new Color(150, 0, 0));
-			StyleConstants.setForeground(styleStr, new Color(0, 120, 0));
-			StyleConstants.setForeground(styleReserved, Color.BLUE);
-			StyleConstants.setForeground(styleImplemented, new Color(153, 0, 153));
-			StyleConstants.setForeground(styleShelly, new Color(102, 0, 204));
-			
-			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
-		}
+		setColorSchema(darkMode);
 
 		Style styleComment = addStyle("usna_comment", null);
 		StyleConstants.setForeground(styleComment, /*Color.RED*/new Color(255, 100, 36));
@@ -178,10 +157,6 @@ public class EditorPanel extends SyntaxEditor {
 	private static SimpleAttributeSet baseStyle() {
 		SimpleAttributeSet style = new SimpleAttributeSet();
 		StyleConstants.setFontFamily(style, Font.MONOSPACED);
-		StyleConstants.setFontSize(style, ScannerProperties.instance().getIntProperty(ScannerProperties.PROP_IDE_FONT_SIZE, ScannerProperties.IDE_FONT_SIZE_DEFAULT));
-		if(ScannerProperties.instance().getBoolProperty(ScannerProperties.PROP_IDE_DARK)) {
-			StyleConstants.setForeground(style, Color.WHITE);
-		}
 		return style;
 	}
 	
@@ -287,10 +262,12 @@ public class EditorPanel extends SyntaxEditor {
 	}
 	
 	public void autoIndentSelected() { // ctrl-I
+		final Element root = doc.getDefaultRootElement();
+		autoIndent(root, root.getElementIndex(getSelectionStart()), root.getElementIndex(getSelectionEnd()));
+	}
+	
+	private void autoIndent(final Element root, final int startElIndex, final int endElIndex) {
 		try {
-			final Element root = doc.getDefaultRootElement();
-			final int startElIndex = root.getElementIndex(getSelectionStart());
-			final int endElIndex = root.getElementIndex(getSelectionEnd());
 			final StringBuilder txt = new StringBuilder();
 			String thisIndent = null;
 			Element thisEl = null;
@@ -637,12 +614,52 @@ public class EditorPanel extends SyntaxEditor {
 		return w.reverse().toString();
 	}
 	
+	public void setColorSchema(boolean dark) {
+		if(darkMode) {
+			setBackground(new Color(ScriptFrame.DARK_BACKGOUND_COLOR.getRed(), ScriptFrame.DARK_BACKGOUND_COLOR.getGreen(), ScriptFrame.DARK_BACKGOUND_COLOR.getBlue(), 0));
+			setCaretColor(Color.WHITE);
+			
+			StyleConstants.setForeground(getBaseStyle(), Color.WHITE);
+			StyleConstants.setForeground(getStyle("usna_operator"), new Color(255, 153, 51));
+			StyleConstants.setForeground(getStyle("usna_string"), new Color(128, 255, 0));
+			StyleConstants.setForeground(getStyle("usna_reserved"), new Color(77, 166, 255));
+			StyleConstants.setForeground(getStyle("usna_implemented"), new Color(255, 153, 255));
+			StyleConstants.setForeground(getStyle("usna_shellyReserved"), new Color(190, 65, 201));
+			
+			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.GRAY);
+		} else {
+			setBackground(Color.WHITE);
+			setCaretColor(Color.DARK_GRAY);
+			
+			StyleConstants.setForeground(getBaseStyle(), Color.BLACK);
+			StyleConstants.setForeground(getStyle("usna_operator"), new Color(150, 0, 0));
+			StyleConstants.setForeground(getStyle("usna_string"), new Color(0, 120, 0));
+			StyleConstants.setForeground(getStyle("usna_reserved"), Color.BLUE);
+			StyleConstants.setForeground(getStyle("usna_implemented"), new Color(153, 0, 153));
+			StyleConstants.setForeground(getStyle("usna_shellyReserved"), new Color(102, 0, 204));
+			
+			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
+		}
+	}
+	
+	@Override
+	public void paste() {
+		// todo: if smart indent
+		undoManager.startCompound();
+		int posInit = getCaretPosition();
+		super.paste();
+		int posEnd = getCaretPosition();
+		autoIndent(doc.getDefaultRootElement(), posInit, posEnd);
+		undoManager.endCompound();
+		// else super.paste();
+	}
+	
 	//// scopes: global, function, block (let)
 
 	@Override
 	protected void paintComponent(Graphics g) {
 		if (darkMode) {
-			g.setColor(/*Color.BLACK*/ScriptFrame.DARK_BACKGOUND_COLOR);
+			g.setColor(ScriptFrame.DARK_BACKGOUND_COLOR);
 			g.fillRect(0, 0, getWidth(), getHeight());
 		}
 		super.paintComponent(g);

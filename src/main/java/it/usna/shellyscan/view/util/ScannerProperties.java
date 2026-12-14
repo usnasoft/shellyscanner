@@ -14,18 +14,13 @@ public class ScannerProperties extends AppProperties { // cannot also extend Usn
 	private static final long serialVersionUID = 1L;
 	public static final String PROP_TOOLBAR_CAPTIONS = "T_CAPTIONS";
 	public static final String PROP_CSV_SEPARATOR = "CSV_SEPARATOR";
-	private static final String PROP_CSV_SEPARATOR_DEFAULT = ",";
 	public static final String PROP_SCAN_MODE = "SCAN_MODE";
-	private static final String PROP_SCAN_MODE_DEFAULT = "FULL";
 	public static final String PROP_DCLICK_ACTION = "DCLICK_ACTION";
-	private static final String PROP_DCLICK_ACTION_DEFAULT = "DET";
 	public static final String PROP_DEFAULT_FILTER_IDX = "DEFAULT_FILTER";
 	
 	public static final String PROP_UPTIME_MODE = "UPTIME_MODE";
-	private static final String PROP_UPTIME_MODE_DEFAULT = "SEC";
 	
 	public static final String PROP_TEMP_UNIT = "TEMP_UNIT";
-	private static final String PROP_TEMP_UNIT_DEFAULT = "C";
 	
 	public static final String PROP_UPDATECHK_ACTION = "UPDATE_CHK";
 	public static final String PROP_UPDATECHK_NEVER = "NEVER";
@@ -51,9 +46,7 @@ public class ScannerProperties extends AppProperties { // cannot also extend Usn
 	public static final String PROP_ASK_PWD = "ASKPWD";
 	
 	public static final String PROP_REFRESH_ITERVAL = "REFRESH_INTERVAL";
-	private static final int PROP_REFRESH_ITERVAL_DEFAULT = 2;
 	public static final String PROP_REFRESH_CONF = "REFRESH_SETTINGS";
-	private static final int PROP_REFRESH_CONF_DEFAULT = 5;
 	
 	public static final String PROP_USE_ARCHIVE = "USE_ARCHIVE";
 	public static final String PROP_ARCHIVE_FILE = "USE_ARCHIVE_FILENAME";
@@ -66,9 +59,7 @@ public class ScannerProperties extends AppProperties { // cannot also extend Usn
 	public static final int LAST_SCAN_IP_DEFAULT = 254;
 	
 	public static final String PROP_IDE_TAB_SIZE = "IDE_TAB_SIZE";
-	public static final int IDE_TAB_SIZE_DEFAULT = 4;
 	public static final String PROP_IDE_FONT_SIZE = "IDE_FONT_SIZE";
-	public static final int IDE_FONT_SIZE_DEFAULT = 12;
 	public static final String IDE_AUTOINDENT = "IDE_INDENT";
 	public static final String IDE_AUTOCLOSE_CURLY = "CL_CURLY";
 	public static final String IDE_AUTOCLOSE_BRACKET = "CL_BRACK";
@@ -93,21 +84,23 @@ public class ScannerProperties extends AppProperties { // cannot also extend Usn
 		}
 		String userPath = System.getProperty("user.home");
 		defaultBoolProperty(PROP_TOOLBAR_CAPTIONS, true);
-		defaultProperty(PROP_CSV_SEPARATOR, PROP_CSV_SEPARATOR_DEFAULT);
-		defaultProperty(PROP_SCAN_MODE, PROP_SCAN_MODE_DEFAULT);
-		defaultProperty(PROP_DCLICK_ACTION, PROP_DCLICK_ACTION_DEFAULT);
-		defaultProperty(PROP_TEMP_UNIT, PROP_TEMP_UNIT_DEFAULT);
-		defaultProperty(PROP_UPTIME_MODE, PROP_UPTIME_MODE_DEFAULT);
+		defaultProperty(PROP_CSV_SEPARATOR, ",");
+		defaultProperty(PROP_SCAN_MODE, "FULL"); // full mDNS scan
+		defaultProperty(PROP_DCLICK_ACTION, "DET"); // json details
+		defaultProperty(PROP_TEMP_UNIT, "C"); // celsius
+		defaultProperty(PROP_UPTIME_MODE, "SEC"); // seconds
 		defaultProperty(PROP_UPDATECHK_ACTION, PROP_UPDATECHK_DEV);
 		defaultProperty(PROP_DETAILED_VIEW_SCREEN, PROP_DETAILED_VIEW_SCREEN_FULL);
 		defaultProperty(PROP_FONT_SIZE, PROP_FONT_SIZE_MEDIUM);
-		defaultIntProperty(PROP_REFRESH_ITERVAL, PROP_REFRESH_ITERVAL_DEFAULT);
-		defaultIntProperty(PROP_REFRESH_CONF, PROP_REFRESH_CONF_DEFAULT);
+		defaultIntProperty(PROP_REFRESH_ITERVAL, 2);
+		defaultIntProperty(PROP_REFRESH_CONF, 5);
 		defaultProperty(PROP_ARCHIVE_FILE, Path.of(userPath, "ShellyStore.arc").toString());
 		defaultBoolProperty(PROP_USE_ARCHIVE, true);
 		defaultBoolProperty(PROP_AUTORELOAD_ARCHIVE, true);
 		defaultProperty(PROP_SCRIPT_PATH, userPath);
 		defaultBoolProperty(PROP_ASK_PWD, true);
+		defaultIntProperty(PROP_IDE_TAB_SIZE, 4);
+		defaultIntProperty(PROP_IDE_FONT_SIZE, 12);
 	}
 	
 	public static ScannerProperties init(Path file) {
