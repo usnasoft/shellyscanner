@@ -28,10 +28,12 @@ public class IRRemoteStructuredPanel extends JPanel {
 	private final JButton btnVolMore = new JButton(new ImageIcon(IRRemoteStructuredPanel.class.getResource("/images/SoundMore24.png")));
 	private final JButton btnChannelUp = new JButton("ch +");
 	private final JButton btnChannelLess = new JButton("ch -");
+	private final JButton btnHome = new JButton(new ImageIcon(IRRemoteStructuredPanel.class.getResource("/images/Home24.png")));
 
 	private final Map<String, JButton> buttons = Map.ofEntries(
-			Map.entry(ShellyIRController.IRCode.FUN_POWER, btnPower), 
+			Map.entry(ShellyIRController.IRCode.FUN_POWER, btnPower),
 			Map.entry(ShellyIRController.IRCode.FUN_OFF, btnOff),
+			Map.entry(ShellyIRController.IRCode.FUN_HOME, btnHome), 
 			Map.entry(ShellyIRController.IRCode.FUN_UP, btnUp),
 			Map.entry(ShellyIRController.IRCode.FUN_DOWN, btnDown),
 			Map.entry(ShellyIRController.IRCode.FUN_LEFT, btnLeft),
@@ -43,6 +45,7 @@ public class IRRemoteStructuredPanel extends JPanel {
 			Map.entry(ShellyIRController.IRCode.FUN_CHANNELDOWN, btnChannelLess),
 			Map.entry(ShellyIRController.IRCode.FUN_CHANNELUP, btnChannelUp)
 			);
+	
 
 	public IRRemoteStructuredPanel() {
 		GridBagLayout gridBagLayout = new GridBagLayout();
@@ -52,8 +55,6 @@ public class IRRemoteStructuredPanel extends JPanel {
 		gridBagLayout.rowWeights = new double[]{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, Double.MIN_VALUE};
 		setLayout(gridBagLayout);
 
-		btnUp.setVisible(false);
-		
 		btnPower.setVisible(false);
 		btnPower.setContentAreaFilled(false);
 		GridBagConstraints gbc_btnPower = new GridBagConstraints();
@@ -62,14 +63,20 @@ public class IRRemoteStructuredPanel extends JPanel {
 		add(btnPower, gbc_btnPower);
 
 		btnOff.setVisible(false);
-
-		btnOff.setVisible(false);
 		btnOff.setContentAreaFilled(false);
 		GridBagConstraints gbc_btnOff = new GridBagConstraints();
 		gbc_btnOff.gridx = 2;
 		gbc_btnOff.gridy = 0;
 		add(btnOff, gbc_btnOff);
+		
+		btnHome.setVisible(false);
+		btnHome.setContentAreaFilled(false);
+		GridBagConstraints gbc_btnHome = new GridBagConstraints();
+		gbc_btnHome.gridx = 5;
+		gbc_btnHome.gridy = 0;
+		add(btnHome, gbc_btnHome);
 
+		btnUp.setVisible(false);
 		btnUp.setContentAreaFilled(false);
 		GridBagConstraints gbc_btnUp = new GridBagConstraints();
 		gbc_btnUp.gridx = 3;
