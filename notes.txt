@@ -470,6 +470,9 @@ lnm restore
 1.3.5
 ---
 Shelly i4 Gen4
+Shelly Window Camera
+nolu
+IR
 new status bar
 application settings: login: ask credentials (-nopwd)
 device settings: others: power on, switch mode - info
@@ -477,8 +480,7 @@ device settings: devices selection (selected devices - on the main table - are b
 device settings: new tab: alternative FW
 restore: added ui_data, rpc_udp
 ide: word selection (double click), smart paste, reactive to configuration, improved colors
-nolu
-IR
+
 
 
 todo: ir restore
@@ -492,7 +494,6 @@ todo: Firmware 2.0.0
   
 todo Unificazione AP-extender X - V - num
 
-todo IDE - incolla - indent
 todo backup notes
 todo location
 

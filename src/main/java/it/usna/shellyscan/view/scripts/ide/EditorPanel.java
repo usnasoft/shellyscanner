@@ -35,20 +35,21 @@ import it.usna.swing.texteditor.SyntaxEditor;
 
 public class EditorPanel extends SyntaxEditor {
 	private static final long serialVersionUID = 1L;
+	private static final Logger LOG = LoggerFactory.getLogger(EditorPanel.class);
 	private static final Pattern LINE_START = Pattern.compile("(^)(.*)", Pattern.MULTILINE);
 	private static final Pattern COMMENTED_LINE = Pattern.compile("(^)(\\s*)//", Pattern.MULTILINE);
 	private static final Pattern LINE_TAB = Pattern.compile("(^)\\t", Pattern.MULTILINE);
 	private static final Pattern SPACES = Pattern.compile("[ \t]*");
 	private static final Pattern FUNCTION = Pattern.compile("function\\s+(\\S*\\s*\\()");
 	private static final Pattern FUNCTION_ARGS = Pattern.compile("\\s*[\\S&&[^\\(]]+\\((.*)\\)");
-	private boolean darkMode;
-	private boolean smartIndent;
+
 	private static final int MIN_AUTOCOMPLETE = 2;
 	private static final Font AUTOCOMPLETE_FONT = new Font(Font.MONOSPACED, Font.PLAIN, 12);
-	private static final Logger LOG = LoggerFactory.getLogger(EditorPanel.class);
-	
 	private static final ImageIcon FUNCTON_ICON = new ImageIcon(EditorPanel.class.getResource("/images/function_12.png"));
 	private static final ImageIcon VAR_ICON = new ImageIcon(EditorPanel.class.getResource("/images/var_12.png"));
+
+	private boolean darkMode;
+	private boolean smartIndent;
 	
 	private final String[] reservedWords = new String[] {
 			"abstract", "arguments", "await*", "boolean", "break", "byte", "case", "catch",
@@ -81,9 +82,8 @@ public class EditorPanel extends SyntaxEditor {
 		Style styleReserved = addStyle("usna_reserved", null);
 		Style styleImplemented = addStyle("usna_implemented", null);
 		Style styleShelly = addStyle("usna_shellyReserved", null);
-
 		Style styleComment = addStyle("usna_comment", null);
-		StyleConstants.setForeground(styleComment, /*Color.RED*/new Color(255, 100, 36));
+		
 		addSyntaxRule(new SyntaxEditor.BlockSimpleSyntax("//", "\n", styleComment));
 		addSyntaxRule(new SyntaxEditor.BlockSimpleSyntax("/*", "*/", styleComment));
 
@@ -92,7 +92,6 @@ public class EditorPanel extends SyntaxEditor {
 		
 		Style styleBrachets = addStyle("usna_brachets", null);
 		StyleConstants.setBold(styleBrachets, true);
-//		StyleConstants.setForeground(styleBrachets, Color.RED);
 		addSyntaxRule(new SyntaxEditor.Keywords(new String[] {"{", "}", "[", "]", "(", ")"}, styleBrachets));
 		
 		addSyntaxRule(new SyntaxEditor.Keywords(new String[] {"=", "+", "-", "*", "/", "%", "<", ">", "&", "|", "!"}, styleOperators));
@@ -624,12 +623,13 @@ public class EditorPanel extends SyntaxEditor {
 			setCaretColor(Color.WHITE);
 			
 			StyleConstants.setForeground(getBaseStyle(), Color.WHITE);
-			StyleConstants.setForeground(getStyle("usna_operator"), new Color(255, 113, 51));
+			StyleConstants.setForeground(getStyle("usna_operator"), new Color(255, 178, 102));
 			StyleConstants.setForeground(getStyle("usna_string"), new Color(128, 255, 0));
 			StyleConstants.setForeground(getStyle("usna_reserved"), new Color(77, 166, 255));
 			StyleConstants.setForeground(getStyle("usna_implemented"), new Color(255, 153, 255));
 			StyleConstants.setForeground(getStyle("usna_shellyReserved"), new Color(190, 65, 201));
-			StyleConstants.setForeground(getStyle("usna_brachets"), new Color(225, 100, 150));
+			StyleConstants.setForeground(getStyle("usna_comment"), new Color(255, 100, 36));
+			StyleConstants.setForeground(getStyle("usna_brachets"), Color.CYAN);
 			
 			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.GRAY);
 		} else {
@@ -637,11 +637,12 @@ public class EditorPanel extends SyntaxEditor {
 			setCaretColor(Color.DARK_GRAY);
 			
 			StyleConstants.setForeground(getBaseStyle(), Color.BLACK);
-			StyleConstants.setForeground(getStyle("usna_operator"), new Color(150, 0, 0));
+			StyleConstants.setForeground(getStyle("usna_operator"), new Color(180, 0, 0));
 			StyleConstants.setForeground(getStyle("usna_string"), new Color(0, 120, 0));
 			StyleConstants.setForeground(getStyle("usna_reserved"), Color.BLUE);
 			StyleConstants.setForeground(getStyle("usna_implemented"), new Color(153, 0, 153));
 			StyleConstants.setForeground(getStyle("usna_shellyReserved"), new Color(102, 0, 204));
+			StyleConstants.setForeground(getStyle("usna_comment"), new Color(255, 100, 36));
 			StyleConstants.setForeground(getStyle("usna_brachets"), new Color(255, 0, 0));
 			
 			highlighterPainter = new DefaultHighlighter.DefaultHighlightPainter(Color.ORANGE);
