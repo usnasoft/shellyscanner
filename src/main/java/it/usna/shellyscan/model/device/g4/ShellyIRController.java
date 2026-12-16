@@ -95,6 +95,11 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		outConfig.set("config", configuration.get("ir_ui")/*.deepCopy()*/);
 		errors.add(postCommand("IR_UI.SetConfig", outConfig));
 
+		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
+		// refresh ir devices
+		getIRDevices();
+		
+		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
 		// remove al current devices
 		for(IRDevice dev: irDevices) {
 			errors.add(dev.delete());
@@ -104,6 +109,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		components.forEach(compInfo -> {
 			String key = compInfo.path("key").asString("");
 			if(key.startsWith("irdevice:")) {
+				try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
 				errors.add(IRDevice.add(this, compInfo));
 			}
 		});
@@ -112,7 +118,8 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		components.forEach(compInfo -> {
 			String key = compInfo.path("key").asString("");
 			if(key.startsWith("ircode:")) {
-				irCodeError.add(IRCode.store(this, compInfo));
+				try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e) {}
+				irCodeError.add(IRCode.add(this, compInfo));
 			}
 		});
 		irCodeError.removeIf(Objects::isNull);
@@ -174,7 +181,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 			ObjectNode cfg = (ObjectNode)compNode.get("config").deepCopy();
 			JsonNode id = cfg.remove("id");
 			out.set("config", cfg).set("id", id);
-			return null; //dev.postCommand("IR.AddDevice", out);
+			return  dev.postCommand("IR.AddDevice", out);
 		}
 		
 		@Override
@@ -212,6 +219,10 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		public static final String FUN_VOLMUTE = "mute";
 		public static final String FUN_CHANNELUP = "ch_up";
 		public static final String FUN_CHANNELDOWN = "ch_down";
+		public static final String FUN_SOURCE = "input";
+		public static final String FUN_HOME = "home";
+		public static final String FUN_BACK = "back";
+		
 		private final int id;
 		private final String name;
 		private final String function;
@@ -228,11 +239,11 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 			this.function = function;
 		}
 		
-		public static String store(ShellyIRController dev, /*int irDeviceId,*/ JsonNode compNode) {
+		public static String add(ShellyIRController dev, /*int irDeviceId,*/ JsonNode compNode) {
 			ObjectNode out = JsonNodeFactory.instance.objectNode();
 			ObjectNode cfg = (ObjectNode)compNode.get("config").deepCopy();
-			JsonNode revId = cfg.remove("device_id");
-			int irDeviceId = revId.intValue();
+			JsonNode devId = cfg.remove("device_id");
+			int irDeviceId = devId.intValue();
 //			cfg.without("id").without("device_id");
 			cfg.put("id", irDeviceId); // "device_id" in compNode -> id in "IRDevice.StoreCode"; "id" in compNode is IRCode id
 			out.set("config", cfg);
@@ -256,146 +267,6 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 /*
 {
   "components" : [ {
-    "key" : "ble",
-    "status" : {
-      "addr" : "ac:eb:e6:fd:4e:aa,p",
-      "flags" : [ "advertising", "scanning" ]
-    },
-    "config" : {
-      "rpc" : {
-        "enable" : false
-      }
-    }
-  }, {
-    "key" : "blutrv:200",
-    "status" : {
-      "id" : 200,
-      "target_C" : 18.0,
-      "current_C" : 18.2,
-      "pos" : 0,
-      "connected" : true,
-      "rssi" : -55,
-      "battery" : 21,
-      "packet_id" : 248,
-      "last_updated_ts" : 1796335863,
-      "key" : false,
-      "paired" : true,
-      "rpc" : true,
-      "rsv" : 48,
-      "fw_ver" : "v1.5.2"
-    },
-    "config" : {
-      "id" : 200,
-      "addr" : "28:68:47:fc:7f:8f",
-      "name" : null,
-      "trv" : "bthomedevice:200",
-      "temp_sensors" : [ ],
-      "dw_sensors" : [ ],
-      "override_delay" : 30,
-)      "meta" : null
-    },
-    "attrs" : {
-      "model_id" : 8,
-      "model_idname" : "SBTR-001AEU"
-    }
-  }, {
-    "key" : "bthome",
-    "status" : { },
-    "config" : { }
-  }, {
-    "key" : "bthomedevice:200",
-    "status" : {
-      "id" : 200,
-      "rssi" : -55,
-      "battery" : 21,
-      "packet_id" : 248,
-      "last_updated_ts" : 1796335863,
-      "key" : false,
-      "paired" : true,
-      "rpc" : true,
-      "rsv" : 48,
-      "fw_ver" : "v1.5.2"
-    },
-    "config" : {
-      "id" : 200,
-      "addr" : "28:68:47:fc:7f:8f",
-      "name" : null,
-      "meta" : null
-    },
-    "attrs" : {
-      "model_id" : 8,
-      "model_idname" : "SBTR-001AEU"
-    }
-  }, {
-    "key" : "bthomesensor:200",
-    "status" : {
-      "id" : 200,
-      "value" : 21,
-      "last_updated_ts" : 1796335863
-    },
-    "config" : {
-      "id" : 200,
-      "addr" : "28:68:47:fc:7f:8f",
-      "name" : null,
-      "obj_id" : 1,
-      "idx" : 0,
-      "meta" : null
-    }
-  }, {
-    "key" : "bthomesensor:201",
-    "status" : {
-      "id" : 201,
-      "value" : 18.0,
-      "last_updated_ts" : 1796335863
-    },
-    "config" : {
-      "id" : 201,
-      "addr" : "28:68:47:fc:7f:8f",
-      "name" : null,
-      "obj_id" : 69,
-      "idx" : 0,
-      "meta" : null
-    }
-  }, {
-    "key" : "bthomesensor:202",
-    "status" : {
-      "id" : 202,
-      "value" : 18.3,
-      "last_updated_ts" : 1796335863
-    },
-    "config" : {
-      "id" : 202,
-      "addr" : "28:68:47:fc:7f:8f",
-      "name" : null,
-      "obj_id" : 69,
-      "idx" : 1,
-      "meta" : null
-    }
-  }, {
-    "key" : "bthomesensor:203",
-    "status" : {
-      "id" : 203,
-      "value" : null,
-      "last_updated_ts" : 0
-    },
-    "config" : {
-      "id" : 203,
-      "addr" : "28:68:47:fc:7f:8f",
-      "name" : null,
-      "obj_id" : 69,
-      "idx" : 2,
-      "meta" : null
-    }
-  }, {
-    "key" : "cloud",
-    "status" : {
-      "connected" : true
-    },
-    "config" : {
-      "enable" : true,
-      "server" : "shelly-3-eu.shelly.cloud:6022/jrpc"
-    }
-  }, {
     "key" : "ir",
     "status" : { },
     "config" : {
@@ -1085,193 +956,8 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
       "type" : "ac",
       "model" : "DAIKIN"
     }
-  }, {
-    "key" : "mqtt",
-    "status" : {
-      "connected" : false
-    },
-    "config" : {
-      "enable" : false,
-      "server" : null,
-      "client_id" : "shellyirctrlg4-acebe6fd4ea8",
-      "user" : null,
-      "ssl_ca" : null,
-      "topic_prefix" : "shellyirctrlg4-acebe6fd4ea8",
-      "rpc_ntf" : true,
-      "status_ntf" : false,
-      "use_client_cert" : false,
-      "enable_rpc" : true,
-      "enable_control" : true
-    }
-  }, {
-    "key" : "script:1",
-    "status" : {
-      "id" : 1,
-      "running" : false,
-      "mem_total" : 25200,
-      "mem_free" : 25200,
-      "cpu" : 0
-    },
-    "config" : {
-      "id" : 1,
-      "name" : "xxx",
-      "enable" : false
-    }
-  }, {
-    "key" : "sys",
-    "status" : {
-      "mac" : "ACEBE6FD4EA8",
-      "restart_required" : false,
-      "time" : "23:11",
-      "unixtime" : 1796335884,
-      "last_sync_ts" : 1796334906,
-      "uptime" : 2880,
-      "ram_size" : 346052,
-      "ram_free" : 158804,
-      "ram_min_free" : 127684,
-      "fs_size" : 917504,
-      "fs_free" : 536576,
-      "cfg_rev" : 302,
-      "kvs_rev" : 0,
-      "schedule_rev" : 0,
-      "webhook_rev" : 0,
-      "btrelay_rev" : 0,
-      "available_updates" : {
-        "stable" : {
-          "version" : "2.2.2-ir"
-        }
-      },
-      "alt" : {
-        "IRG4ZB" : {
-          "name" : "Shelly IR Controller Gen4",
-          "desc" : "IR Controller Gen4 with Zigbee",
-          "stable" : {
-            "version" : "2.2.2-ir",
-            "build_id" : "20261130-123515/2.2.2-ir-g6e6bd32"
-          }
-        }
-      },
-      "reset_reason" : 1,
-      "backup" : { },
-      "default_config" : {
-        "exists" : false,
-        "max_size" : 57280
-      },
-      "utc_offset" : 3600
-    },
-    "config" : {
-      "device" : {
-        "name" : null,
-        "mac" : "ACEBE6FD4EA8",
-        "fw_id" : "20261127-123057/2.2.2-ir-ge8f57e8",
-        "discoverable" : true,
-        "eco_mode" : true,
-        "tls_check_cert_validity_time" : true,
-        "enhanced_security" : false
-      },
-      "location" : {
-        "tz" : "Europe/Rome",
-        "lat" : 38.1302,
-        "lon" : 13.329
-      },
-      "debug" : {
-        "level" : 2,
-        "file_level" : null,
-        "mqtt" : {
-          "enable" : false
-        },
-        "websocket" : {
-          "enable" : true
-        },
-        "file_log" : {
-          "enable" : false
-        },
-        "udp" : {
-          "addr" : null
-        }
-      },
-      "ui_data" : {
-        "device_revision" : "1-12",
-        "irlib" : "https://app.shelly.cloud/ir-remote"
-      },
-      "rpc_udp" : {
-        "dst_addr" : null,
-        "listen_port" : null
-      },
-      "sntp" : {
-        "server" : "time.cloudflare.com"
-      },
-      "cfg_rev" : 302
-    }
-  } ],
-  "cfg_rev" : 302,
-  "offset" : 40,
-  "total" : 47
-}
-
- <paging - offset=45>
-
-{
-  "components" : [ {
-    "key" : "wifi",
-    "status" : {
-      "sta_ip" : "192.168.1.24",
-      "status" : "got ip",
-      "ssid" : "VodafoneStudioAF",
-      "channel" : 13,
-      "rssi" : -55,
-      "bssid" : "e4:8f:34:da:30:75",
-      "sta_ip6" : [ "fe80::aeeb:e6ff:fefd:4ea8" ]
-    },
-    "config" : {
-      "ap" : {
-        "ssid" : "ShellyIRCtrlG4-ACEBE6FD4EA8",
-        "is_open" : true,
-        "enable" : false,
-        "range_extender" : {
-          "enable" : false
-        }
-      },
-      "sta" : {
-        "ssid" : "VodafoneStudioAF",
-        "is_open" : false,
-        "enable" : true,
-        "ipv4mode" : "dhcp",
-        "ip" : null,
-        "netmask" : null,
-        "gw" : null,
-        "nameserver" : null
-      },
-      "sta1" : {
-        "ssid" : null,
-        "is_open" : true,
-        "enable" : false,
-        "ipv4mode" : "dhcp",
-        "ip" : null,
-        "netmask" : null,
-        "gw" : null,
-        "nameserver" : null
-      },
-      "roam" : {
-        "rssi_thr" : -80,
-        "interval" : 60
-      }
-    }
-  }, {
-    "key" : "ws",
-    "status" : {
-      "connected" : false
-    },
-    "config" : {
-      "enable" : false,
-      "server" : null,
-      "ssl_ca" : "ca.pem"
-    }
-  } ],
-  "cfg_rev" : 302,
-  "offset" : 45,
-  "total" : 47
-}
+  }
+ ...
  */
 
 /*
