@@ -131,6 +131,7 @@ public class MethodHints {
 					methodsList.add(new Method(nameBase + "On", "LedStrip.Set", "\"id\":" + id + ",\"on\":true"));
 					methodsList.add(new Method(nameBase + "Off", "LedStrip.Set", "\"id\":" + id + ",\"on\":false"));
 					methodsList.add(new Method(nameBase + "Toggle", "LedStrip.Toggle", "\"id\":" + id));
+					methodsList.add(new Method(nameBase + "On, Solid, red", "LedStrip.Set", "\"id\":" + id + ",\"on\":true,\"effect\":\"solid\",\"rgb\":[255,0,0]"));
 				} else if(key.startsWith("camera:")) {
 					int id = comp.get("config").path("id").intValue(0);
 					String nameBase = actionBaseName(comp);

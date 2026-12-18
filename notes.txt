@@ -471,9 +471,9 @@ lnm restore
 ---
 Shelly i4 Gen4
 Shelly Window Camera
-nolu
-IR
-new status bar
+nolu (Floor, Trigon, Hexo, Mosaic, Bars)
+IR Controller
+UI: new status bar
 application settings: login: ask credentials (-nopwd)
 device settings: others: power on, switch mode - info
 device settings: devices selection (selected devices - on the main table - are bold)
@@ -485,7 +485,7 @@ ide: word selection (double click), smart paste, reactive to configuration, impr
 
 todo: ir restore
 
-sistemare sky (eventi)
+todo: smart select (style: comment & strimg, {} block) - word.
 
 Plug C G4 ha BLU Motion ZB come BTHome ma non gateway -> doppio tab anche qui?
 
@@ -505,7 +505,6 @@ http://192.168.1.15/rpc/Voltmeter.SetConfig?id=100&config={%22xvoltage%22:null}
 
 
 --- coming ?
-// scheduler hints for camera
 // It would also be nice to add dynamic filters that show, for example, only enabled devices or disabled devices on the main view (?)
 // rgb_xx panel listener (?) -> model su DevicesTable -> su DevicesCommandCellEditor -> DialogEditLights che diventa listener e chiama i 
 // checklist AP ssid != mac (fw 1.5.0 stable)
