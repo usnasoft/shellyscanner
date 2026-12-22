@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.nio.file.ProviderNotFoundException;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.stream.Stream;
@@ -48,6 +49,7 @@ import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultEditorKit;
 import javax.swing.text.DocumentFilter;
+import javax.swing.text.TextAction;
 
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
@@ -123,7 +125,7 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		
 		this.scriptId = script.getId();
 		logWasActive = (device.getDebugMode() == LogMode.SOCKET);
-		path = Path.of(ScannerProperties.instance().getProperty(ScannerProperties.PROP_SCRIPT_PATH), script.getName());
+		path = Path.of(properties.getProperty(ScannerProperties.PROP_SCRIPT_PATH), script.getName());
 		
 		this.device = device;
 		JSplitPane splitPane = new JSplitPane();
@@ -230,15 +232,33 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		
 		findAction = new UsnaTextAction("btnFind", "btnFind", "/images/Search24.png", (textComponent, e) -> {
 			FindReplaceDialog f;
+			String selected;
 			if(textComponent == logsTextArea || logsTextArea.hasFocus()) {
 				f = new FindReplaceDialog(this, logsTextArea, false);
+				selected = Optional.ofNullable(logsTextArea.getSelectedText()).orElse("");
 			} else {
 				f = new FindReplaceDialog(this, editor, true);
+				selected = Optional.ofNullable(editor.getSelectedText()).orElse("");
+			}
+			if(selected.contains("\n") == false) {
+				f.setFindText(selected);
 			}
 			f.setLocationRelativeTo(this);
 			f.setVisible(true);
 		});
 		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_F, MainView.SHORTCUT_KEY), findAction, "btnFind");
+
+		Action findWordAction = new TextAction("btnFindWord") {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				editor.getActionMap().get("select-word").actionPerformed(e);
+				FindReplaceDialog f = new FindReplaceDialog(ScriptFrame.this, editor, true);
+				f.setFindText(Optional.ofNullable(editor.getSelectedText()).orElse(""));
+				f.setLocationRelativeTo(ScriptFrame.this);
+				f.setVisible(true);
+			}
+		};
+		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_F, MainView.SHORTCUT_KEY | InputEvent.SHIFT_DOWN_MASK), findWordAction, "btnFindW");
 		
 		Action windowFocusAction = new UsnaAction(e -> {
 			if(editor.hasFocus() == false) {
@@ -261,6 +281,9 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		
 		Action lowerAction = new UsnaAction(e -> editor.replaceSelection(editor.getSelectedText().toLowerCase()));
 		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK), lowerAction, "lower_usna");
+		
+		Action smartSelectAction = new UsnaAction(e -> editor.smartSelect(e));
+		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK), smartSelectAction, "smartSelect_usna");
 		
 		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK), new AbstractAction() {
 			private static final long serialVersionUID = 1L;

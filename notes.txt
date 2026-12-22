@@ -479,7 +479,7 @@ device settings: others: power on, switch mode - info
 device settings: devices selection (selected devices - on the main table - are bold)
 device settings: new tab: alternative FW
 restore: added ui_data, rpc_udp
-ide: word selection (double click), smart paste, reactive to configuration, improved colors
+ide: word selection (double click), smart paste, reactive to configuration, improved colors, smart select (ctrl-shift S), find selected, find word (ctrl-shift F)
 
 
 

@@ -3,6 +3,7 @@ package it.usna.shellyscan.view.scripts.ide;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.event.ActionEvent;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -452,6 +453,27 @@ public class EditorPanel extends SyntaxEditor {
 			setCaretPosition(pos);
 		}
 		doc.addDocumentListener(docListener);
+	}
+	
+	public void smartSelect(ActionEvent e) {
+		final int pos = getCaretPosition();
+		int blInit = -1, blEnd = -1;
+		if("usna_string".equals(getCharacterStyleName(pos))) {
+			for(blInit = pos - 1; blInit >= 0 && "usna_string".equals(getCharacterStyleName(blInit)); blInit--);
+			for(blEnd = pos + 1; blInit <= doc.getLength() && "usna_string".equals(getCharacterStyleName(blEnd)); blEnd++);
+		} else if("usna_comment".equals(getCharacterStyleName(pos))) {
+			for(blInit = pos - 1; blInit >= 0 && "usna_comment".equals(getCharacterStyleName(blInit)); blInit--);
+			for(blEnd = pos + 1; blEnd <= doc.getLength() && "usna_comment".equals(getCharacterStyleName(blEnd)); blEnd++);
+		} else {
+			getActionMap().get("select-word").actionPerformed(e);
+		}
+		if(blEnd > 0) {
+			try {
+				if(blEnd > 1 && getText(blEnd - 1, 1).equals("\n")) blEnd--;
+			} catch (BadLocationException e1) {}
+			setCaretPosition(blInit + 1);
+			moveCaretPosition(blEnd);
+		}
 	}
 	
 	public void autocomplete() { // ctrl - SPACE

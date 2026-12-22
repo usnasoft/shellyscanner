@@ -13,7 +13,7 @@ import javax.swing.ImageIcon;
 import javax.swing.JTable;
 
 /**
- * As snaSelectedAction but there is a value returning for any element; a list of this values is the processed at the end
+ * As UsnaSelectedAction but there is a value returning for any element; a list of this values is the processed at the end
  */
 public class UsnaSelectedAction2 extends UsnaAction {
 	private static final long serialVersionUID = 1L;
