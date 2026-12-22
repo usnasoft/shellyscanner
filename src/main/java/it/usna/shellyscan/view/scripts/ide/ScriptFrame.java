@@ -49,7 +49,6 @@ import javax.swing.text.AttributeSet;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.DefaultEditorKit;
 import javax.swing.text.DocumentFilter;
-import javax.swing.text.TextAction;
 
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
@@ -248,17 +247,14 @@ public class ScriptFrame extends JFrame  implements ScannerProperties.AppPropert
 		});
 		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_F, MainView.SHORTCUT_KEY), findAction, "btnFind");
 
-		Action findWordAction = new TextAction("btnFindWord") {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				editor.getActionMap().get("select-word").actionPerformed(e);
-				FindReplaceDialog f = new FindReplaceDialog(ScriptFrame.this, editor, true);
-				f.setFindText(Optional.ofNullable(editor.getSelectedText()).orElse(""));
-				f.setLocationRelativeTo(ScriptFrame.this);
-				f.setVisible(true);
-			}
-		};
-		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_F, MainView.SHORTCUT_KEY | InputEvent.SHIFT_DOWN_MASK), findWordAction, "btnFindW");
+		Action findWordAction = new UsnaTextAction("btnFindWord", null, null, (textComponent, e) -> {
+			editor.getActionMap().get("select-word").actionPerformed(e);
+			FindReplaceDialog f = new FindReplaceDialog(ScriptFrame.this, editor, true);
+			f.setFindText(Optional.ofNullable(editor.getSelectedText()).orElse(""));
+			f.setLocationRelativeTo(ScriptFrame.this);
+			f.setVisible(true);
+		});
+		editor.mapAction(KeyStroke.getKeyStroke(KeyEvent.VK_F, MainView.SHORTCUT_KEY | InputEvent.SHIFT_DOWN_MASK), findWordAction, "btnFindWord");
 		
 		Action windowFocusAction = new UsnaAction(e -> {
 			if(editor.hasFocus() == false) {
