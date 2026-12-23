@@ -10,6 +10,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -21,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 
+import javax.swing.AbstractAction;
 import javax.swing.AbstractButton;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
@@ -70,6 +72,7 @@ import it.usna.shellyscan.model.device.blu.AbstractBTHomeDevice;
 import it.usna.shellyscan.model.device.blu.BluTRV;
 import it.usna.shellyscan.model.device.g1.AbstractG1Device;
 import it.usna.shellyscan.model.device.g2.AbstractG2Device;
+import it.usna.shellyscan.model.device.g2.modules.Script;
 import it.usna.shellyscan.model.device.modules.WallDisplayInterface;
 import it.usna.shellyscan.view.appsettings.DialogAppSettings;
 import it.usna.shellyscan.view.chart.MeasuresChart;
@@ -278,7 +281,7 @@ public class MainView extends MainWindow implements UsnaEventListener<Devices.Ev
 	private Action devicesSettingsAction = new UsnaAction(this, "action_general_conf_name", "action_general_conf_tooltip", "/images/Tool16.png", "/images/Tool.png", e ->
 		new DialogDeviceSettingsMain(this, model, devicesTable.getSelectedModelRows())
 	);
-	
+
 	private Action eraseFilterAction = new UsnaAction(null, null, "/images/erase-9-16.png", e -> {
 		textFieldFilter.setText("");
 		textFieldFilter.requestFocusInWindow();
@@ -435,7 +438,7 @@ public class MainView extends MainWindow implements UsnaEventListener<Devices.Ev
 		toolBar.add(restoreAction);
 		toolBar.addSeparator();
 		toolBar.add(devicesSettingsAction);
-		toolBar.add(scriptManagerAction);
+		JButton scriptsToolbarButton = toolBar.add(scriptManagerAction);
 		toolBar.add(rebootAction);
 		toolBar.addSeparator();
 		toolBar.add(notesAction);
@@ -448,6 +451,31 @@ public class MainView extends MainWindow implements UsnaEventListener<Devices.Ev
 		toolBar.add(aboutAction);
 		updateHideCaptions();
 		contentPane.add(toolBar, BorderLayout.NORTH);
+		
+		// Scripts pop-up (list of scripts; action -> edit)
+		UsnaPopupMenu menu = new UsnaPopupMenu() {
+			@Override
+			protected void doPopup(MouseEvent e) {
+				if(scriptsToolbarButton.isEnabled()) {
+					try {
+						removeAll();
+						int index = devicesTable.getSelectedModelRow();
+						AbstractG2Device device = (AbstractG2Device)model.get(index);
+						for (Script sc : Script.list(device)) {
+							add(new AbstractAction(sc.getName()) {
+								@Override
+								public void actionPerformed(ActionEvent e) {
+									new DialogDeviceScripts(MainView.this, model, index);
+//									new ScriptFrame(ScriptsPanel.this, device, sc);
+								}
+							});
+						}
+						super.doPopup(e);
+					} catch (IOException e1) { /* do nothing */ }
+				}
+			}
+		};
+		scriptsToolbarButton.addMouseListener(menu.getMouseListener());
 
 		// devices popup
 		UsnaPopupMenu tablePopup = new UsnaPopupMenu(infoAction, browseAction, devicesSettingsAction, backupAction, restoreAction, notesAction, reloadAction);

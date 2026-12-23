@@ -162,6 +162,10 @@ public class WIFIManagerG2 implements WIFIManager {
 		return d.postCommand("WiFi.SetConfig", "{\"config\":{\"ap\":{\"enable\":" + enable + "}}}");
 	}
 
+	public static String enableAP(AbstractG2Device d, String password, boolean enable) {
+		return d.postCommand("WiFi.SetConfig", "{\"config\":{\"ap\":{\"enable\":" + enable + ",\"enable\":\"" + password + "\"}}}");
+	}
+
 	public String restore(JsonNode wifi, String pwd) {
 		if(wifi.get("enable").asBoolean()) {
 			if(wifi.get("ipv4mode").asString("").equals("static")) {

@@ -175,7 +175,11 @@ public class CheckListView extends JDialog implements UsnaEventListener<Devices.
 		
 		Action apModeAction = new LocalSelectedAction("setAPMode_action", "setAPMode_action_tooletip", "/images/Rss24.png", (localRow, d) -> {
 			Object ap = tModel.getValueAt(localRow, CheckListTable.COL_AP);
-			return WIFIManagerG2.enableAP((AbstractG2Device)d, !((ap instanceof Boolean && ap == Boolean.TRUE) /*|| (ap instanceof String && TRUE_STR.equals(ap))*/));
+			String res =  WIFIManagerG2.enableAP((AbstractG2Device)d, !((ap instanceof Boolean && ap == Boolean.TRUE) /*|| (ap instanceof String && TRUE_STR.equals(ap))*/));
+			if("Invalid argument 'pass': should not be empty!".equals(res)) { // specific error trying to enable the AP with no password
+				res = LABELS.getString("setAPMode_action_pwd_error");
+			}
+			return res;
 		});
 		
 		Action roamingAction = new LocalSelectedAction("setRoaming_action", "setRoaming_action_tooletip", "/images/Roaming24.png", (localRow, d) -> {
@@ -804,9 +808,6 @@ public class CheckListView extends JDialog implements UsnaEventListener<Devices.
 						try { TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY); } catch (InterruptedException e1) {}
 						updateRow(d, localRow);
 						try { TimeUnit.MILLISECONDS.sleep(500); } catch (InterruptedException e1) {}
-						if("Invalid argument 'pass': should not be empty!".equals(res)) { // specific error trying to enable the AP with no password
-							res = LABELS.getString("setAPMode_action_pwd_error");
-						}
 						return (res == null) ? null : UtilMiscellaneous.getDescName(d) + " - " + res;
 					}, err -> {
 						String msg = err.stream().filter(Objects::nonNull).collect(Collectors.joining("\n"));
