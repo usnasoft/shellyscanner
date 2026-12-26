@@ -469,9 +469,9 @@ public abstract class AbstractG2Device extends ShellyAbstractDevice {
 				scripts = sectionToStream("/rpc/Script.List", "Script.List.json", out);
 			} catch(Exception e) {/* some model do not support Scripts */}
 			TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
-			try { // Virtual components (PRO & gen3+)
+//			try { // Virtual components (PRO & gen3+)
 				sectionToStream("/rpc/Shelly.GetComponents?dynamic_only=true", "components", "Shelly.GetComponents.json", out);
-			} catch(Exception e) {}
+//			} catch(Exception e) {}
 			TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
 			String addon = config.get("sys").get("device").path("addon_type").asString(null);
 			if(SensorAddOn.ADDON_TYPE.equals(addon)) {

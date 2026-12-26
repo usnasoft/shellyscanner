@@ -77,7 +77,8 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 				}
 			});
 			for(IRDevice dev: devices) {
-				dev.setCodes(irCodes.get(dev.id));
+				List<IRCode> codes = irCodes.get(dev.id);
+				dev.setCodes(codes == null ? List.of() : codes);
 			}
 			irDevices = devices.toArray(IRDevice[]::new);
 		} catch (IOException e) {
@@ -96,7 +97,7 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		errors.add(postCommand("IR_UI.SetConfig", outConfig));
 
 		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
-		// refresh ir devices
+		// refresh ir devices (delete new ir devices on next step)
 		getIRDevices();
 		
 		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
@@ -126,6 +127,10 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		if(irCodeError.size() > 0) {
 			errors.add(irCodeError.size() + " codes not restored");
 		}
+		
+		TimeUnit.MILLISECONDS.sleep(Devices.MULTI_QUERY_DELAY);
+		// refresh ir devices & codes
+		getIRDevices();
 	}
 	
 	/*
@@ -240,14 +245,11 @@ public class ShellyIRController extends AbstractG4Device implements ModulesHolde
 		}
 		
 		public static String add(ShellyIRController dev, /*int irDeviceId,*/ JsonNode compNode) {
-			ObjectNode out = JsonNodeFactory.instance.objectNode();
 			ObjectNode cfg = (ObjectNode)compNode.get("config").deepCopy();
 			JsonNode devId = cfg.remove("device_id");
 			int irDeviceId = devId.intValue();
-//			cfg.without("id").without("device_id");
 			cfg.put("id", irDeviceId); // "device_id" in compNode -> id in "IRDevice.StoreCode"; "id" in compNode is IRCode id
-			out.set("config", cfg);
-			return null; //dev.postCommand("IRDevice.StoreCode", out);
+			return dev.postCommand("IRDevice.StoreCode", cfg);
 		}
 		
 		public String getName() {

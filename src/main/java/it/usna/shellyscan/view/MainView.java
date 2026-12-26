@@ -82,6 +82,7 @@ import it.usna.shellyscan.view.scheduler.blutrv.TRVSchedulerDialog;
 import it.usna.shellyscan.view.scheduler.gen2plus.G2SchedulerDialog;
 import it.usna.shellyscan.view.scheduler.walldisplay.WDSchedulerDialog;
 import it.usna.shellyscan.view.scripts.DialogDeviceScripts;
+import it.usna.shellyscan.view.scripts.ide.ScriptFrame;
 import it.usna.shellyscan.view.util.Msg;
 import it.usna.shellyscan.view.util.ScannerProperties;
 import it.usna.shellyscan.view.util.ScannerProperties.PropertyEvent;
@@ -457,21 +458,26 @@ public class MainView extends MainWindow implements UsnaEventListener<Devices.Ev
 			@Override
 			protected void doPopup(MouseEvent e) {
 				if(scriptsToolbarButton.isEnabled()) {
-					try {
-						removeAll();
-						int index = devicesTable.getSelectedModelRow();
-						AbstractG2Device device = (AbstractG2Device)model.get(index);
-						for (Script sc : Script.list(device)) {
-							add(new AbstractAction(sc.getName()) {
-								@Override
-								public void actionPerformed(ActionEvent e) {
-									new DialogDeviceScripts(MainView.this, model, index);
-//									new ScriptFrame(ScriptsPanel.this, device, sc);
-								}
-							});
-						}
-						super.doPopup(e);
-					} catch (IOException e1) { /* do nothing */ }
+					SwingUtilities.invokeLater(() -> {
+						try(var x = new BusyCursor(MainView.this)) {
+							removeAll();
+							int index = devicesTable.getSelectedModelRow();
+							AbstractG2Device device = (AbstractG2Device)model.get(index);
+							for (Script sc : Script.list(device)) {
+								add(new AbstractAction(sc.getName()) {
+									@Override
+									public void actionPerformed(ActionEvent e) {
+										try {
+											new ScriptFrame(MainView.this, device, sc);
+										} catch (IOException ex) {
+											LOG.error("new ScriptFrame", ex);
+										}
+									}
+								});
+							}
+							super.doPopup(e);
+						} catch (IOException ex) { /* do nothing */ }
+					});
 				}
 			}
 		};

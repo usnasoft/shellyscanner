@@ -459,16 +459,15 @@ public class DevicesTable extends ExTooltipTable {
 				row[DevicesTable.COL_INT_TEMP] = (d instanceof InternalTmpHolder th) ? th.getInternalTmp() : null;
 				row[DevicesTable.COL_MEASURES_IDX] = d.getMeters();
 				row[DevicesTable.COL_DEBUG] = LABELS.getString("debug" + d.getDebugMode().name());
-				DeviceModule[] command = null;
+				final DeviceModule[] command;
 				if(d instanceof ModulesHolder mh && mh.getModulesCount() > 0) {
 					row[DevicesTable.COL_COMMAND_IDX] = command = mh.getModules();
 				} else if(d instanceof ShellyTRV trv) { // very specific
 					ThermostatG1 thermostat = trv.getThermostat();
-					if(thermostat.isEnabled()) {
-						row[DevicesTable.COL_COMMAND_IDX] = thermostat;
-					} else {
-						row[DevicesTable.COL_COMMAND_IDX] = String.format(LABELS.getString("labelStatusTRV"), thermostat.getPosition());
-					}
+					row[DevicesTable.COL_COMMAND_IDX] = thermostat.isEnabled() ? thermostat : String.format(LABELS.getString("labelStatusTRV"), thermostat.getPosition());
+					command = null;
+				} else {
+					row[DevicesTable.COL_COMMAND_IDX] = command = null;
 				}
 				if(command != null) {
 					if(command.length == 1) {
