@@ -481,7 +481,7 @@ device settings: new tab: alternative FW
 restore: added ui_data, rpc_udp
 Scripts: fast selection (context menu on the toolbar button)
 ide: word selection (double click), smart paste, reactive to configuration, improved colors, smart select (ctrl-shift S), find selected, find word (ctrl-shift F)
-
+graphs: "Y" scale adapts to the currently displayed channel (for overlapping graphs)
 
 
 todo: ir restore

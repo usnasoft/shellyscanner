@@ -194,7 +194,7 @@ public class MeasuresChart extends JFrame implements UsnaEventListener<Devices.E
 		btnMarks.setToolTipText(LABELS.getString("dlgChartsMarkersTooltip"));
 		btnMarks.addActionListener(e -> {
 			for(int i = 0; i < dataset.getSeriesCount(); i++) {
-				renderer.setSeriesShapesVisible(i, btnMarks.isSelected() && renderer.getSeriesLinesVisible(i)); //renderer.setDefaultShapesVisible(btnMarks.isSelected());
+				renderer.setSeriesShapesVisible(i, btnMarks.isSelected() && renderer.getSeriesVisible(i)/*.getSeriesLinesVisible(i)*/);
 			}
 		});
 
@@ -242,15 +242,16 @@ public class MeasuresChart extends JFrame implements UsnaEventListener<Devices.E
 				int selected = seriesCombo.getSelectedIndex();
 				if(selected == 0) { // All
 					for(int i = 0; i < dataset.getSeriesCount(); i++) {
-						renderer.setSeriesLinesVisible(i, true);
 						renderer.setSeriesShapesVisible(i, btnMarks.isSelected());
+						renderer.setSeriesVisible(i, true);
 					}
 				} else {
 					for(int i = 0; i < dataset.getSeriesCount(); i++ ) {
-						renderer.setSeriesLinesVisible(i, selected - 1 == i);
 						renderer.setSeriesShapesVisible(i, selected - 1 == i && btnMarks.isSelected());
+						renderer.setSeriesVisible(i, selected - 1 == i);
 					}
 				}
+				yAxis.setAutoRange(true);
 			}
 		});
 
